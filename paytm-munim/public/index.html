@@ -1,0 +1,403 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Paytm Munim — demo</title>
+<style>
+	:root { --blue:#00baf2; --navy:#002e6e; --bg:#f3f7fb; --card:#fff; --ink:#14213d; --mute:#6b7a90; --red:#d64545; --green:#1a9d5c; --amber:#e8a317; }
+	* { box-sizing:border-box; }
+	body { margin:0; font-family:system-ui,-apple-system,"Segoe UI",sans-serif; background:var(--bg); color:var(--ink); }
+	header { background:var(--navy); color:#fff; padding:14px 24px; display:flex; align-items:center; gap:16px; flex-wrap:wrap; }
+	header h1 { font-size:20px; margin:0; } header h1 span { color:var(--blue); }
+	header .sub { color:#a9c4e8; font-size:13px; flex:1; }
+	select { padding:8px 10px; border-radius:8px; border:0; font-size:14px; }
+	main { display:grid; grid-template-columns:380px 1fr; gap:18px; padding:18px 24px; max-width:1300px; margin:auto; }
+	@media (max-width:900px){ main{grid-template-columns:1fr;} }
+	.card { background:var(--card); border-radius:14px; padding:16px 18px; box-shadow:0 1px 3px rgba(0,30,80,.08); }
+	.card h2 { font-size:13px; text-transform:uppercase; letter-spacing:.06em; color:var(--mute); margin:0 0 10px; }
+	.grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(260px,1fr)); gap:14px; }
+	.big { font-size:30px; font-weight:700; } .mute { color:var(--mute); font-size:13px; }
+	.mic { width:96px; height:96px; border-radius:50%; border:0; background:var(--blue); color:#fff; font-size:40px; cursor:pointer; display:block; margin:8px auto; box-shadow:0 6px 18px rgba(0,186,242,.45); }
+	.mic.on { background:var(--red); animation:pulse 1s infinite; }
+	@keyframes pulse { 50% { box-shadow:0 0 0 16px rgba(214,69,69,.15);} }
+	.row { display:flex; gap:8px; } input[type=text] { flex:1; padding:10px; border:1px solid #cfd8e6; border-radius:8px; font-size:15px; }
+	button.btn { padding:10px 14px; border:0; border-radius:8px; background:var(--navy); color:#fff; font-size:14px; cursor:pointer; }
+	button.btn.ghost { background:#e6edf6; color:var(--navy); } button.btn.ok { background:var(--green); }
+	.chips { display:flex; flex-wrap:wrap; gap:6px; margin-top:10px; }
+	.chip { font-size:12px; background:#eef4fb; border-radius:14px; padding:5px 10px; cursor:pointer; color:var(--navy); }
+	.parsed { border:2px dashed var(--blue); border-radius:10px; padding:12px; margin-top:12px; display:none; }
+	.parsed.show { display:block; }
+	table { width:100%; border-collapse:collapse; font-size:14px; } td,th { padding:6px 4px; text-align:left; border-bottom:1px solid #edf1f6; } td.r,th.r { text-align:right; }
+	.tag { font-size:11px; padding:2px 8px; border-radius:10px; background:#eef4fb; }
+	.alert { background:#fff4f4; border-left:4px solid var(--red); padding:10px 12px; border-radius:6px; font-size:14px; }
+	.good { background:#effaf4; border-left:4px solid var(--green); padding:10px 12px; border-radius:6px; font-size:14px; }
+	.bar { height:10px; border-radius:6px; background:#e6edf6; overflow:hidden; } .bar > div { height:100%; background:var(--blue); }
+	.summarybox { margin-top:10px; padding:10px 12px; border-radius:8px; border:1px solid transparent; transition:all .25s; }
+	.summarybox.speaking { background:#eaf8fe; border-color:var(--blue); }
+	.summarybox.speaking #summary { color:var(--navy); }
+	button:disabled { opacity:.75; cursor:progress; }
+	.spin { display:inline-block; width:12px; height:12px; border:2px solid #9fb2cc; border-top-color:var(--navy); border-radius:50%; animation:spin .7s linear infinite; vertical-align:-2px; }
+	@keyframes spin { to { transform:rotate(360deg); } }
+	.eq { display:inline-flex; gap:2px; align-items:flex-end; height:12px; vertical-align:-1px; }
+	.eq i { width:3px; background:var(--blue); border-radius:2px; animation:eq .8s ease-in-out infinite; }
+	.eq i:nth-child(1){height:5px} .eq i:nth-child(2){height:12px;animation-delay:.15s} .eq i:nth-child(3){height:8px;animation-delay:.3s} .eq i:nth-child(4){height:11px;animation-delay:.45s}
+	@keyframes eq { 50% { transform:scaleY(.35); } }
+	.note { font-size:11px; color:var(--mute); margin-top:8px; }
+</style>
+</head>
+<body>
+<header>
+	<h1>Paytm <span>Munim</span></h1>
+	<div class="sub" id="shop">Loading…</div>
+	<label style="font-size:13px">Language <select id="lang">
+		<option value="hi-IN">हिन्दी (Hindi)</option>
+		<option value="te-IN">తెలుగు (Telugu)</option>
+		<option value="kn-IN">ಕನ್ನಡ (Kannada)</option>
+		<option value="ta-IN">தமிழ் (Tamil)</option>
+		<option value="en-IN">English</option>
+	</select></label>
+</header>
+
+<main>
+	<section>
+		<div class="card">
+			<h2>Soundbox · voice ledger</h2>
+			<button class="mic" id="mic" aria-label="Speak">🎙️</button>
+			<div class="mute" style="text-align:center" id="status">Tap and speak, or type below</div>
+			<div class="row" style="margin-top:12px">
+				<input type="text" id="txt" placeholder="e.g. Ramesh ko 500 udhaar diya" />
+				<button class="btn" id="go">Add</button>
+			</div>
+			<div class="chips" id="chips"></div>
+			<div class="parsed" id="parsed">
+				<div class="mute">Munim understood <span class="tag" id="engine"></span></div>
+				<div style="font-size:18px;margin:6px 0" id="readback"></div>
+				<table id="ptable"></table>
+				<div class="row" style="margin-top:10px">
+					<button class="btn ok" id="yes">Haan, sahi hai ✓</button>
+					<button class="btn ghost" id="no">Cancel</button>
+				</div>
+			</div>
+		</div>
+		<div class="card" style="margin-top:14px">
+			<h2>Customer dues (udhaar)</h2>
+			<table id="dues"></table>
+		</div>
+		<div class="card" style="margin-top:14px">
+			<h2>Latest ledger entries</h2>
+			<table id="ledger"></table>
+		</div>
+	</section>
+
+	<section>
+		<div class="grid">
+			<div class="card">
+				<h2>MDR value meter · last 30 days</h2>
+				<div class="mute">MDR you paid on UPI</div>
+				<div class="big" id="mdr"></div>
+				<div class="mute" style="margin-top:8px">Value Munim delivered</div>
+				<div class="big" style="color:var(--green)" id="val"></div>
+				<div class="mute" id="valdetail"></div>
+				<div class="note">Value = bookkeeping hours saved × ₹150 + dues recovered + shortfall penalties avoided. Illustrative assumptions.</div>
+			</div>
+			<div class="card">
+				<h2>Share of your digital collections</h2>
+				<div class="big" id="share"></div>
+				<div class="bar" style="margin:8px 0"><div id="sharebar"></div></div>
+				<div class="mute" id="sharetxt"></div>
+				<div class="note">Pilot proof metric: Paytm share of total collections, +15 pp vs control by day 45.</div>
+			</div>
+		</div>
+
+		<div class="grid" style="margin-top:14px">
+			<div class="card">
+				<h2>Auto-reconciliation</h2>
+				<div id="recon"></div>
+				<div class="summarybox" id="summaryWrap"><div class="mute" id="summary"></div></div>
+				<button class="btn ghost" style="margin-top:8px" id="speak">🔊 Play daily summary</button>
+			</div>
+			<div class="card">
+				<h2>Flow-based credit (illustration)</h2>
+				<div class="mute">Pre-approved limit at today's Paytm share</div>
+				<div class="big" id="limit"></div>
+				<table id="climb"></table>
+				<div class="note" id="cnote"></div>
+			</div>
+		</div>
+
+		<div class="card" style="margin-top:14px">
+			<h2>Cash-flow forecast · next 14 days</h2>
+			<div id="alert"></div>
+			<svg id="chart" viewBox="0 0 700 200" style="width:100%;height:200px;margin-top:8px"></svg>
+		</div>
+	</section>
+</main>
+
+<script>
+const $ = (id) => document.getElementById(id);
+const inr = (n) => '₹' + Math.round(n).toLocaleString('en-IN');
+const EXAMPLES = {
+	'hi-IN': ['Ramesh ko 500 udhaar diya', 'Sunita ne 300 rupaye wapas diye', 'aaj 3000 cash aaya'],
+	'te-IN': ['రమేష్‌కి 500 అప్పు ఇచ్చాను', 'సునీత 300 రూపాయలు తిరిగి ఇచ్చింది'],
+	'kn-IN': ['ರಮೇಶ್‌ಗೆ 500 ರೂಪಾಯಿ ಸಾಲ ಕೊಟ್ಟೆ', 'ಸುನೀತಾ 300 ರೂಪಾಯಿ ವಾಪಸ್ ಕೊಟ್ಟರು'],
+	'ta-IN': ['ரமேஷுக்கு 500 ரூபாய் கடன் கொடுத்தேன்', 'சுனிதா 300 ரூபாய் திருப்பிக் கொடுத்தாள்'],
+	'en-IN': ['Gave Ramesh 500 rupees on credit', 'Sunita paid back 300'],
+};
+let state, pending;
+
+// Spoken/on-screen phrases per language (native script so the voice pronounces them correctly)
+const L = {
+	'hi-IN': {
+		summary: (a, b) => `इस महीने की बिक्री ${a} रुपये। उधार बाकी ${b} रुपये।`,
+		missing: (c) => ` ${c} रुपये का एक सेटलमेंट बाकी है।`,
+		types: { udhaar_given: 'उधार दिया', payment_received: 'पैसे मिले', cash_in: 'नकद आया', expense: 'खर्च' },
+		confirm: (p, a, t) => `${p} ${a} रुपये, ${t}। सही है?`,
+		saved: 'लिख लिया',
+	},
+	'te-IN': {
+		summary: (a, b) => `ఈ నెల అమ్మకాలు ${a} రూపాయలు. బాకీ ఉన్న అప్పు ${b} రూపాయలు.`,
+		missing: (c) => ` ${c} రూపాయల ఒక సెటిల్‌మెంట్ ఇంకా రాలేదు.`,
+		types: { udhaar_given: 'అప్పు ఇచ్చారు', payment_received: 'డబ్బు వచ్చింది', cash_in: 'నగదు వచ్చింది', expense: 'ఖర్చు' },
+		confirm: (p, a, t) => `${p} ${a} రూపాయలు, ${t}. సరైనదేనా?`,
+		saved: 'నమోదు చేశాను',
+	},
+	'kn-IN': {
+		summary: (a, b) => `ಈ ತಿಂಗಳ ಮಾರಾಟ ${a} ರೂಪಾಯಿ. ಬಾಕಿ ಇರುವ ಸಾಲ ${b} ರೂಪಾಯಿ.`,
+		missing: (c) => ` ${c} ರೂಪಾಯಿಯ ಒಂದು ಸೆಟಲ್‌ಮೆಂಟ್ ಇನ್ನೂ ಬಂದಿಲ್ಲ.`,
+		types: { udhaar_given: 'ಸಾಲ ನೀಡಲಾಗಿದೆ', payment_received: 'ಹಣ ಬಂದಿದೆ', cash_in: 'ನಗದು ಬಂದಿದೆ', expense: 'ಖರ್ಚು' },
+		confirm: (p, a, t) => `${p} ${a} ರೂಪಾಯಿ, ${t}. ಸರಿಯೇ?`,
+		saved: 'ದಾಖಲಿಸಿದೆ',
+	},
+	'ta-IN': {
+		summary: (a, b) => `இந்த மாத விற்பனை ${a} ரூபாய். நிலுவையில் உள்ள கடன் ${b} ரூபாய்.`,
+		missing: (c) => ` ${c} ரூபாய் மதிப்புள்ள ஒரு செட்டில்மென்ட் இன்னும் வரவில்லை.`,
+		types: { udhaar_given: 'கடன் கொடுக்கப்பட்டது', payment_received: 'பணம் வந்தது', cash_in: 'ரொக்கம் வந்தது', expense: 'செலவு' },
+		confirm: (p, a, t) => `${p} ${a} ரூபாய், ${t}. சரியா?`,
+		saved: 'பதிவு செய்தேன்',
+	},
+	'en-IN': {
+		summary: (a, b) => `Sales this month are ${a} rupees. Pending udhaar is ${b} rupees.`,
+		missing: (c) => ` One settlement of ${c} rupees is still missing.`,
+		types: { udhaar_given: 'given on credit', payment_received: 'payment received', cash_in: 'cash in', expense: 'expense' },
+		confirm: (p, a, t) => `${p} ${a} rupees, ${t}. Is that right?`,
+		saved: 'Saved',
+	},
+};
+const lx = () => L[$('lang').value];
+// Indian-system spoken amounts: "827170" -> "8 lakh 27 thousand 1 hundred 70" in the chosen language's words,
+// so the voice never falls back to "million" style grouping.
+const UNITS = {
+	'hi-IN': { crore: 'करोड़', lakh: 'लाख', thousand: 'हज़ार', hundred: 'सौ' },
+	'te-IN': { crore: 'కోట్ల', lakh: 'లక్షల', thousand: 'వేల', hundred: 'వందల' },
+	'kn-IN': { crore: 'ಕೋಟಿ', lakh: 'ಲಕ್ಷ', thousand: 'ಸಾವಿರ', hundred: 'ನೂರು' },
+	'ta-IN': { crore: 'கோடி', lakh: 'லட்சம்', thousand: 'ஆயிரம்', hundred: 'நூறு' },
+	'en-IN': { crore: 'crore', lakh: 'lakh', thousand: 'thousand', hundred: 'hundred' },
+};
+const num = (value) => {
+	const n = Math.round(value);
+	const u = UNITS[$('lang').value];
+	const parts = [];
+	const crore = Math.floor(n / 1e7);
+	const lakh = Math.floor((n % 1e7) / 1e5);
+	const th = Math.floor((n % 1e5) / 1e3);
+	const h = Math.floor((n % 1e3) / 100);
+	const r = n % 100;
+	if (crore) parts.push(`${crore} ${u.crore}`);
+	if (lakh) parts.push(`${lakh} ${u.lakh}`);
+	if (th) parts.push(`${th} ${u.thousand}`);
+	if (h) {
+		const one = $('lang').value === 'te-IN' ? 'వంద' : u.hundred;
+		parts.push(h === 1 && $('lang').value !== 'en-IN' ? one : `${h} ${u.hundred}`);
+	}
+	if (r || !parts.length) parts.push(`${r}`);
+	return parts.join(' ');
+};
+function summaryText() {
+	const s = state;
+	const dues = s.balances.reduce((a, b) => a + b.due, 0);
+	return lx().summary(num(s.totals.cash + s.totals.digital), num(dues)) + (s.recon.missingCount ? lx().missing(num(s.recon.missingAmt)) : '');
+}
+function refreshSummary() {
+	$('summary').textContent = summaryText();
+}
+
+let cfg = { eleven: false };
+let audioEl;
+// Audio cache: text -> blob URL (a prefetched summary plays instantly)
+const audioCache = new Map();
+const inflight = new Map();
+function fetchAudio(text) {
+	if (audioCache.has(text)) return Promise.resolve(audioCache.get(text));
+	if (inflight.has(text)) return inflight.get(text);
+	const p = fetch('/api/tts', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ text }) })
+		.then(async (r) => { if (!r.ok) throw new Error('tts ' + r.status); const u = URL.createObjectURL(await r.blob()); audioCache.set(text, u); return u; })
+		.finally(() => inflight.delete(text));
+	inflight.set(text, p);
+	return p;
+}
+const prefetch = (text) => cfg.eleven && fetchAudio(text).catch(() => {});
+
+function stopSpeaking() {
+	audioEl?.pause();
+	if ('speechSynthesis' in window) speechSynthesis.cancel();
+}
+
+// onState('loading' | 'playing' | 'idle') lets any button show progress
+const speak = async (text, lang, onState = () => {}) => {
+	stopSpeaking();
+	onState('loading');
+	if (cfg.eleven) {
+		try {
+			const url = await fetchAudio(text);
+			audioEl = new Audio(url);
+			audioEl.onended = audioEl.onpause = () => onState('idle');
+			await audioEl.play();
+			onState('playing');
+			return;
+		} catch { /* fall through to browser voice */ }
+	}
+	if (!('speechSynthesis' in window)) return onState('idle');
+	const u = new SpeechSynthesisUtterance(text);
+	u.lang = lang; u.rate = 0.95;
+	u.onstart = () => onState('playing');
+	u.onend = u.onerror = () => onState('idle');
+	speechSynthesis.speak(u);
+};
+
+// Summary button: idle -> preparing (spinner) -> playing (equalizer + stop) -> idle
+function summaryButtonState(s) {
+	const b = $('speak');
+	b.dataset.state = s;
+	b.disabled = false;
+	if (s === 'loading') { b.disabled = true; b.innerHTML = '<span class="spin"></span> Preparing voice…'; $('summaryWrap').classList.remove('speaking'); }
+	else if (s === 'playing') { b.innerHTML = '<span class="eq"><i></i><i></i><i></i><i></i></span> Playing · tap to stop'; $('summaryWrap').classList.add('speaking'); }
+	else { b.innerHTML = '🔊 Play daily summary'; $('summaryWrap').classList.remove('speaking'); }
+}
+
+function renderChips() {
+	$('chips').innerHTML = '';
+	for (const ex of EXAMPLES[$('lang').value]) {
+		const c = document.createElement('span');
+		c.className = 'chip'; c.textContent = ex;
+		c.onclick = () => { $('txt').value = ex; submit(); };
+		$('chips').appendChild(c);
+	}
+}
+
+async function load() {
+	state = await (await fetch('/api/state')).json();
+	render();
+}
+
+function render() {
+	const s = state;
+	$('shop').textContent = `${s.merchant.name} · ${s.merchant.city} · ${s.merchant.soundbox}`;
+	$('mdr').textContent = inr(s.mdr.all);
+	$('val').textContent = inr(s.value.total);
+	$('valdetail').textContent = `${inr(s.value.time)} time saved · ${inr(s.value.duesRecovered)} dues nudged · ${inr(s.value.avoided)} penalties avoided`;
+	$('share').textContent = s.share + '%';
+	$('sharebar').style.width = s.share + '%';
+	$('sharetxt').textContent = `${inr(s.totals.paytm)} via Paytm of ${inr(s.totals.digital)} digital. The rest is split across other QR codes.`;
+	$('recon').innerHTML = s.recon.missingCount
+		? `<div class="alert"><b>${s.recon.missingCount} settlement missing</b> — ${inr(s.recon.missingAmt)} sales on ${s.recon.firstMissing} never reached your bank. Munim has raised it with Paytm support.</div>`
+		: '<div class="good">All settlements matched ✓</div>';
+	refreshSummary();
+	$('speak').onclick = () => {
+		if ($('speak').dataset.state === 'playing') { stopSpeaking(); return summaryButtonState('idle'); }
+		speak(summaryText(), $('lang').value, summaryButtonState);
+	};
+	prefetch(summaryText());
+	$('limit').textContent = inr(s.credit.current);
+	$('climb').innerHTML = '<tr><th>If your Paytm share is</th><th class="r">Limit</th></tr>' + s.credit.atShare.map((c) => `<tr><td>${c.share}%</td><td class="r"><b>${inr(c.limit)}</b></td></tr>`).join('');
+	$('cnote').textContent = s.credit.note;
+	$('dues').innerHTML = s.balances.map((b) => `<tr><td>${b.party}</td><td class="r"><b>${inr(b.due)}</b></td></tr>`).join('') || '<tr><td class="mute">No dues</td></tr>';
+	$('ledger').innerHTML = s.ledger.map((e) => `<tr><td>${e.party}</td><td><span class="tag">${e.type.replace('_', ' ')}</span></td><td class="r">${inr(e.amount)}</td></tr>`).join('');
+	if (s.shortfall) $('alert').innerHTML = `<div class="alert"><b>Shortfall expected on ${s.shortfall.date}</b> — projected balance ${inr(s.shortfall.balance)}. A supplier payment is due; collect dues or consider a small credit line.</div>`;
+	else $('alert').innerHTML = '<div class="good">No cash shortfall expected in the next 14 days ✓</div>';
+	chart(s.forecast);
+}
+
+function chart(f) {
+	const W = 700, H = 200, P = 30;
+	const max = Math.max(...f.map((x) => x.balance), 40000), min = Math.min(...f.map((x) => x.balance), 0);
+	const x = (i) => P + (i * (W - 2 * P)) / (f.length - 1);
+	const y = (v) => H - P - ((v - min) / (max - min)) * (H - 2 * P);
+	const pts = f.map((p, i) => `${x(i)},${y(p.balance)}`).join(' ');
+	const danger = y(5000);
+	$('chart').innerHTML = `
+		<line x1="${P}" x2="${W - P}" y1="${danger}" y2="${danger}" stroke="#d64545" stroke-dasharray="4"/>
+		<text x="${W - P}" y="${danger - 4}" font-size="11" fill="#d64545" text-anchor="end">₹5,000 safety line</text>
+		<polyline points="${pts}" fill="none" stroke="#00baf2" stroke-width="3"/>
+		${f.map((p, i) => `<circle cx="${x(i)}" cy="${y(p.balance)}" r="${p.balance < 5000 ? 5 : 3}" fill="${p.balance < 5000 ? '#d64545' : '#00baf2'}"/>`).join('')}
+		<text x="${P}" y="${H - 6}" font-size="11" fill="#6b7a90">${f[0].date.slice(5)}</text>
+		<text x="${W - P}" y="${H - 6}" font-size="11" fill="#6b7a90" text-anchor="end">${f[f.length - 1].date.slice(5)}</text>`;
+}
+
+async function submit() {
+	const text = $('txt').value.trim();
+	if (!text) return;
+	$('status').textContent = 'Munim is understanding…';
+	const r = await fetch('/api/parse', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ text, lang: $('lang').value }) });
+	pending = await r.json();
+	$('status').textContent = 'Please confirm';
+	$('engine').textContent = pending.engine === 'llm' ? 'AI model' : 'basic parser';
+	$('readback').textContent = pending.readback_en || '';
+	$('ptable').innerHTML = `<tr><td>Type</td><td><b>${pending.type}</b></td></tr><tr><td>Party</td><td><b>${pending.party || '—'}</b></td></tr><tr><td>Amount</td><td><b>${inr(pending.amount)}</b></td></tr><tr><td>Confidence</td><td>${Math.round((pending.confidence || 0) * 100)}%</td></tr>`;
+	$('parsed').classList.add('show');
+	const spoken = lx().confirm(pending.party || '', num(pending.amount), lx().types[pending.type] || pending.type);
+	$('readback').textContent = spoken;
+	speak(spoken, $('lang').value);
+}
+
+$('go').onclick = submit;
+$('txt').onkeydown = (e) => e.key === 'Enter' && submit();
+$('lang').onchange = () => { stopSpeaking(); summaryButtonState('idle'); renderChips(); if (state) { refreshSummary(); prefetch(summaryText()); } };
+$('no').onclick = () => { $('parsed').classList.remove('show'); $('status').textContent = 'Cancelled'; };
+$('yes').onclick = async () => {
+	const r = await fetch('/api/entries', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(pending) });
+	if (r.ok) { state = await r.json(); render(); $('txt').value = ''; $('status').textContent = 'Saved ✓'; speak(lx().saved, $('lang').value); }
+	else $('status').textContent = 'Could not save: amount missing';
+	$('parsed').classList.remove('show');
+};
+
+const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+let recorder;
+async function elevenMic() {
+	if (recorder && recorder.state === 'recording') { recorder.stop(); return; }
+	const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+	const chunks = [];
+	recorder = new MediaRecorder(stream);
+	recorder.ondataavailable = (e) => chunks.push(e.data);
+	recorder.onstart = () => { $('mic').classList.add('on'); $('status').textContent = 'Listening… tap again to stop'; setTimeout(() => recorder.state === 'recording' && recorder.stop(), 8000); };
+	recorder.onstop = async () => {
+		stream.getTracks().forEach((t) => t.stop());
+		$('mic').classList.remove('on');
+		$('status').textContent = 'Transcribing…';
+		const r = await fetch('/api/stt?lang=' + $('lang').value.slice(0, 2), { method: 'POST', headers: { 'Content-Type': recorder.mimeType }, body: new Blob(chunks, { type: recorder.mimeType }) });
+		const j = await r.json();
+		if (!r.ok || !j.text) { $('status').textContent = 'Could not hear that. Type instead.'; return; }
+		$('txt').value = j.text;
+		submit();
+	};
+	recorder.start();
+}
+
+$('mic').onclick = () => {
+	if (cfg.eleven) return elevenMic().catch((e) => { $('status').textContent = 'Mic error: ' + e.message; });
+	if (!SR) { $('status').textContent = 'Voice needs Chrome. Type instead.'; return; }
+	const rec = new SR();
+	rec.lang = $('lang').value;
+	rec.onstart = () => { $('mic').classList.add('on'); $('status').textContent = 'Listening…'; };
+	rec.onend = () => $('mic').classList.remove('on');
+	rec.onerror = (e) => { $('status').textContent = 'Mic error: ' + e.error + '. Type instead.'; };
+	rec.onresult = (e) => { $('txt').value = e.results[0][0].transcript; submit(); };
+	rec.start();
+};
+
+renderChips();
+load();
+fetch('/api/config').then((r) => r.json()).then((c) => { cfg = c; if (c.eleven) $('status').textContent = 'Tap and speak (ElevenLabs voice on)'; });
+</script>
+</body>
+</html>

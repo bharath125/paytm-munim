@@ -1,0 +1,13 @@
+{
+	"name": "paytm-munim",
+	"version": "0.1.0",
+	"private": true,
+	"type": "module",
+	"description": "Paytm Munim hackathon prototype: voice ledger in Indian languages, MDR value meter, reconciliation, forecast and credit illustration.",
+	"scripts": {
+		"start": "node server.js"
+	},
+	"engines": {
+		"node": ">=20"
+	}
+}
