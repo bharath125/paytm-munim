@@ -1,0 +1,19 @@
+services:
+  - type: web
+    name: paytm-munim
+    runtime: node
+    plan: free
+    buildCommand: npm install
+    startCommand: npm start
+    healthCheckPath: /health
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
+      - key: OPENROUTER_MODEL
+        value: deepseek/deepseek-v4.1-flash-1214
+      - key: OPENROUTER_API_KEY
+        sync: false
+      - key: ELEVENLABS_API_KEY
+        sync: false
+      - key: APP_PASSWORD
+        sync: false

@@ -43,6 +43,26 @@
 	.eq i { width:3px; background:var(--blue); border-radius:2px; animation:eq .8s ease-in-out infinite; }
 	.eq i:nth-child(1){height:5px} .eq i:nth-child(2){height:12px;animation-delay:.15s} .eq i:nth-child(3){height:8px;animation-delay:.3s} .eq i:nth-child(4){height:11px;animation-delay:.45s}
 	@keyframes eq { 50% { transform:scaleY(.35); } }
+	.delbtn { border:0; background:transparent; cursor:pointer; font-size:15px; opacity:.55; padding:2px 4px; border-radius:6px; }
+	.delbtn:hover { opacity:1; background:#fdecec; }
+	.live { font-size:12px; color:var(--green); margin-top:8px; min-height:16px; }
+	.live.none { color:var(--mute); }
+	.pend { background:#fff8e6; border-left:4px solid var(--amber); padding:8px 10px; border-radius:6px; font-size:13px; margin-top:8px; }
+	.flash { animation:flash 1.6s ease-out; border-radius:6px; }
+	@keyframes flash { 0% { background:#fff3b0; box-shadow:0 0 0 6px #fff3b0; } 100% { background:transparent; box-shadow:0 0 0 6px transparent; } }
+	.legend { display:flex; flex-wrap:wrap; gap:12px; font-size:12px; color:var(--mute); margin-top:6px; }
+	.legend i { display:inline-block; width:10px; height:10px; border-radius:2px; margin-right:5px; vertical-align:-1px; }
+	.chip.on { background:var(--navy); color:#fff; }
+	.st { font-size:11px; padding:2px 8px; border-radius:10px; }
+	.st.settled { background:#e7f6ee; color:var(--green); } .st.pending { background:#fff4d6; color:#a36a00; } .st.missing { background:#fde8e8; color:var(--red); }
+	#txTable td, #txTable th { font-size:13px; white-space:nowrap; }
+	.inwrap { position:relative; flex:1; display:flex; }
+	.inwrap input[type=text] { width:100%; padding-right:34px; }
+	.clearbtn { position:absolute; right:6px; top:50%; transform:translateY(-50%); border:0; background:#e6edf6; color:var(--navy); width:22px; height:22px; border-radius:50%; cursor:pointer; font-size:12px; line-height:1; display:none; }
+	.inwrap.has .clearbtn { display:block; }
+	.edit { width:100%; padding:7px 8px; border:1px solid #cfd8e6; border-radius:6px; font-size:15px; background:#fff; }
+	.edit:focus { outline:2px solid var(--blue); border-color:var(--blue); }
+	.hint { font-size:12px; color:var(--mute); margin:4px 0 6px; }
 	.note { font-size:11px; color:var(--mute); margin-top:8px; }
 </style>
 </head>
@@ -50,76 +70,99 @@
 <header>
 	<h1>Paytm <span>Munim</span></h1>
 	<div class="sub" id="shop">Loading…</div>
-	<label style="font-size:13px">Language <select id="lang">
+	<label style="font-size:13px"><span data-i18n="language">Language</span> <select id="lang" autocomplete="off">
 		<option value="hi-IN">हिन्दी (Hindi)</option>
 		<option value="te-IN">తెలుగు (Telugu)</option>
 		<option value="kn-IN">ಕನ್ನಡ (Kannada)</option>
 		<option value="ta-IN">தமிழ் (Tamil)</option>
-		<option value="en-IN">English</option>
+		<option value="en-IN" selected>English</option>
 	</select></label>
 </header>
 
 <main>
 	<section>
 		<div class="card">
-			<h2>Soundbox · voice ledger</h2>
+			<h2 data-i18n="title_voice">Soundbox · voice ledger</h2>
 			<button class="mic" id="mic" aria-label="Speak">🎙️</button>
 			<div class="mute" style="text-align:center" id="status">Tap and speak, or type below</div>
 			<div class="row" style="margin-top:12px">
-				<input type="text" id="txt" placeholder="e.g. Ramesh ko 500 udhaar diya" />
-				<button class="btn" id="go">Add</button>
+				<div class="inwrap">
+					<input type="text" id="txt" placeholder="e.g. Ramesh ko 500 udhaar diya" />
+					<button class="clearbtn" id="clear" type="button" aria-label="Clear" title="Clear">✕</button>
+				</div>
+				<button class="btn" id="go" data-i18n="add">Add</button>
 			</div>
 			<div class="chips" id="chips"></div>
 			<div class="parsed" id="parsed">
-				<div class="mute">Munim understood <span class="tag" id="engine"></span></div>
+				<div class="mute"><span data-i18n="understood">Munim understood</span> <span class="tag" id="engine"></span></div>
 				<div style="font-size:18px;margin:6px 0" id="readback"></div>
 				<table id="ptable"></table>
 				<div class="row" style="margin-top:10px">
-					<button class="btn ok" id="yes">Haan, sahi hai ✓</button>
-					<button class="btn ghost" id="no">Cancel</button>
+					<button class="btn ok" id="yes" data-i18n="confirmBtn">Yes, correct ✓</button>
+					<button class="btn ghost" id="no" data-i18n="cancel">Cancel</button>
 				</div>
 			</div>
 		</div>
 		<div class="card" style="margin-top:14px">
-			<h2>Customer dues (udhaar)</h2>
+			<h2 data-i18n="dues_h">Customer dues</h2>
 			<table id="dues"></table>
 		</div>
 		<div class="card" style="margin-top:14px">
-			<h2>Latest ledger entries</h2>
-			<table id="ledger"></table>
+			<h2 data-i18n="chart_h">Collections by channel</h2>
+			<svg id="dailyChart" viewBox="0 0 700 190" style="width:100%;height:190px"></svg>
+			<div class="legend" id="legend"></div>
+		</div>
+		<div class="card" style="margin-top:14px">
+			<h2 data-i18n="spend_h">Where your money went</h2>
+			<div id="spend"></div>
+		</div>
+		<div class="card" style="margin-top:14px">
+			<h2><span data-i18n="tx_h">Transactions</span> <span class="mute" id="txCount"></span></h2>
+			<div class="chips" id="txFilters" style="margin:0 0 8px"></div>
+			<div style="max-height:340px;overflow:auto"><table id="txTable"></table></div>
+			<div class="row" style="margin-top:8px;align-items:center;justify-content:space-between">
+				<button class="btn ghost" id="txPrev" data-i18n="prev">Prev</button>
+				<span class="mute" id="txPage"></span>
+				<button class="btn ghost" id="txNext" data-i18n="next">Next</button>
+			</div>
 		</div>
 	</section>
 
 	<section>
 		<div class="grid">
 			<div class="card">
-				<h2>MDR value meter · last 30 days</h2>
-				<div class="mute">MDR you paid on UPI</div>
+				<h2 data-i18n="mdr_h">MDR value meter · last 30 days</h2>
+				<div class="mute" data-i18n="mdr_paid">MDR you paid on UPI</div>
 				<div class="big" id="mdr"></div>
-				<div class="mute" style="margin-top:8px">Value Munim delivered</div>
+				<div class="mute" style="margin-top:8px" data-i18n="value_delivered">Value Munim delivered</div>
 				<div class="big" style="color:var(--green)" id="val"></div>
 				<div class="mute" id="valdetail"></div>
-				<div class="note">Value = bookkeeping hours saved × ₹150 + dues recovered + shortfall penalties avoided. Illustrative assumptions.</div>
+				<div class="live" id="mdrLive"></div>
+				<div class="note" data-i18n="val_note"></div>
 			</div>
 			<div class="card">
-				<h2>Share of your digital collections</h2>
+				<h2 data-i18n="share_h">Share of your digital collections</h2>
 				<div class="big" id="share"></div>
 				<div class="bar" style="margin:8px 0"><div id="sharebar"></div></div>
 				<div class="mute" id="sharetxt"></div>
-				<div class="note">Pilot proof metric: Paytm share of total collections, +15 pp vs control by day 45.</div>
+				<div class="live" id="shareLive"></div>
+				<div class="note" data-i18n="share_note"></div>
 			</div>
 		</div>
 
 		<div class="grid" style="margin-top:14px">
 			<div class="card">
-				<h2>Auto-reconciliation</h2>
+				<h2 data-i18n="recon_h">Auto-reconciliation</h2>
 				<div id="recon"></div>
+				<table id="reconTable" style="margin-top:10px"></table>
+				<div id="reconPending"></div>
+				<button class="btn ghost" style="margin-top:8px" id="settle"></button>
 				<div class="summarybox" id="summaryWrap"><div class="mute" id="summary"></div></div>
 				<button class="btn ghost" style="margin-top:8px" id="speak">🔊 Play daily summary</button>
 			</div>
 			<div class="card">
-				<h2>Flow-based credit (illustration)</h2>
-				<div class="mute">Pre-approved limit at today's Paytm share</div>
+				<h2 data-i18n="credit_h">Flow-based credit (illustration)</h2>
+				<div class="mute" data-i18n="credit_sub">Pre-approved limit at today's Paytm share</div>
 				<div class="big" id="limit"></div>
 				<table id="climb"></table>
 				<div class="note" id="cnote"></div>
@@ -127,7 +170,7 @@
 		</div>
 
 		<div class="card" style="margin-top:14px">
-			<h2>Cash-flow forecast · next 14 days</h2>
+			<h2 data-i18n="forecast_h">Cash-flow forecast · next 14 days</h2>
 			<div id="alert"></div>
 			<svg id="chart" viewBox="0 0 700 200" style="width:100%;height:200px;margin-top:8px"></svg>
 		</div>
@@ -138,11 +181,11 @@
 const $ = (id) => document.getElementById(id);
 const inr = (n) => '₹' + Math.round(n).toLocaleString('en-IN');
 const EXAMPLES = {
-	'hi-IN': ['Ramesh ko 500 udhaar diya', 'Sunita ne 300 rupaye wapas diye', 'aaj 3000 cash aaya'],
-	'te-IN': ['రమేష్‌కి 500 అప్పు ఇచ్చాను', 'సునీత 300 రూపాయలు తిరిగి ఇచ్చింది'],
-	'kn-IN': ['ರಮೇಶ್‌ಗೆ 500 ರೂಪಾಯಿ ಸಾಲ ಕೊಟ್ಟೆ', 'ಸುನೀತಾ 300 ರೂಪಾಯಿ ವಾಪಸ್ ಕೊಟ್ಟರು'],
-	'ta-IN': ['ரமேஷுக்கு 500 ரூபாய் கடன் கொடுத்தேன்', 'சுனிதா 300 ரூபாய் திருப்பிக் கொடுத்தாள்'],
-	'en-IN': ['Gave Ramesh 500 rupees on credit', 'Sunita paid back 300'],
+	'hi-IN': ['रमेश को 500 उधार दिया', 'मोहन ने 5000 Paytm से दिए', 'आज 3000 नकद आया', 'सुनीता ने 300 रुपये वापस दिए', 'गुप्ता से 8000 का माल खरीदा'],
+	'te-IN': ['రమేష్‌కి 500 అప్పు ఇచ్చాను', 'మోహన్ 5000 Paytm లో ఇచ్చాడు', 'సునీత 300 రూపాయలు తిరిగి ఇచ్చింది', 'గుప్తా దగ్గర 8000 సరుకు కొన్నాను'],
+	'kn-IN': ['ರಮೇಶ್‌ಗೆ 500 ರೂಪಾಯಿ ಸಾಲ ಕೊಟ್ಟೆ', 'ಮೋಹನ್ 5000 Paytm ನಲ್ಲಿ ಕೊಟ್ಟರು', 'ಸುನೀತಾ 300 ರೂಪಾಯಿ ವಾಪಸ್ ಕೊಟ್ಟರು', 'ಗುಪ್ತಾ ಬಳಿ 8000 ರೂಪಾಯಿ ಸರಕು ಖರೀದಿಸಿದೆ'],
+	'ta-IN': ['ரமேஷுக்கு 500 ரூபாய் கடன் கொடுத்தேன்', 'மோகன் 5000 Paytm-இல் கொடுத்தார்', 'சுனிதா 300 ரூபாய் திருப்பிக் கொடுத்தாள்', 'குப்தாவிடம் 8000 ரூபாய்க்கு சரக்கு வாங்கினேன்'],
+	'en-IN': ['Gave Ramesh 500 rupees on credit', 'Mohan paid 5000 on Paytm', 'Sunita paid back 300 in cash', 'Paid 8000 to Gupta for rice stock'],
 };
 let state, pending;
 
@@ -185,6 +228,269 @@ const L = {
 	},
 };
 const lx = () => L[$('lang').value];
+const SALE_LABEL = { 'hi-IN': 'बिक्री', 'te-IN': 'అమ్మకం', 'kn-IN': 'ಮಾರಾಟ', 'ta-IN': 'விற்பனை', 'en-IN': 'sale' };
+for (const k of Object.keys(L)) L[k].types = { sale: SALE_LABEL[k], ...L[k].types };
+
+// All on-screen text per language. A value is a string, or a function when it takes numbers/names.
+const UI = {
+	'hi-IN': {
+		language: 'भाषा', title_voice: 'साउंडबॉक्स · वॉइस खाता', status_idle: 'बोलने के लिए टैप करें, या नीचे लिखें',
+		status_eleven: 'बोलने के लिए टैप करें (ElevenLabs आवाज़ चालू)', add: 'जोड़ें', understood: 'मुनीम ने समझा',
+		confirmBtn: 'हाँ, सही है ✓', cancel: 'रद्द करें', type: 'प्रकार', party: 'नाम', amount: 'रकम', confidence: 'भरोसा',
+		dues_h: 'ग्राहकों का बकाया', no_dues: 'कोई बकाया नहीं', ledger_h: 'ताज़ा खाता प्रविष्टियाँ',
+		mdr_h: 'MDR वैल्यू मीटर · पिछले 30 दिन', mdr_paid: 'UPI पर आपने MDR दिया', value_delivered: 'मुनीम से मिली वैल्यू',
+		val_detail: (a, b, c) => `${a} समय की बचत · ${b} बकाया वसूली · ${c} जुर्माने से बचत`,
+		val_note: 'वैल्यू = बचे घंटे × ₹150 + वसूला बकाया + बचा जुर्माना। उदाहरण के अनुमान।',
+		share_h: 'आपके डिजिटल कलेक्शन में हिस्सा',
+		share_txt: (p, d) => `कुल डिजिटल ${d} में से ${p} Paytm से आया। बाकी दूसरे QR कोड पर बंट गया।`,
+		share_note: 'पायलट का मुख्य मापदंड: कुल कलेक्शन में Paytm का हिस्सा, 45वें दिन तक कंट्रोल ग्रुप से +15 अंक।',
+		recon_h: 'ऑटो-रिकंसिलिएशन',
+		recon_missing: (n, amt, d) => `<b>${n} सेटलमेंट गायब</b> — ${d} की ${amt} की बिक्री आपके बैंक तक नहीं पहुँची। मुनीम ने Paytm सपोर्ट को बताया है।`,
+		recon_ok: 'सभी सेटलमेंट मिल गए ✓', play: '🔊 आज का सारांश सुनें', preparing: 'आवाज़ तैयार हो रही है…', playing: 'चल रहा है · रोकने के लिए टैप करें',
+		credit_h: 'फ्लो-आधारित क्रेडिट (उदाहरण)', credit_sub: 'आज के Paytm हिस्से पर पहले से मंज़ूर लिमिट',
+		climb1: 'अगर आपका Paytm हिस्सा हो', climb2: 'लिमिट',
+		credit_note: 'सिर्फ़ उदाहरण। असली ऑफर साझेदार NBFC सहमति और की फ़ैक्ट स्टेटमेंट के बाद देती हैं।',
+		forecast_h: 'कैश-फ्लो अनुमान · अगले 14 दिन',
+		alert_short: (d, b) => `<b>${d} को कमी की आशंका</b> — अनुमानित बैलेंस ${b}। सप्लायर का भुगतान आने वाला है; बकाया वसूलें या छोटी क्रेडिट लाइन पर विचार करें।`,
+		alert_ok: 'अगले 14 दिनों में कैश की कमी नहीं ✓', safety: '₹5,000 सुरक्षा रेखा', engine_llm: 'AI मॉडल', engine_basic: 'बेसिक पार्सर',
+		understanding: 'मुनीम समझ रहा है…', confirm_status: 'कृपया पुष्टि करें', saved_status: 'सहेज लिया ✓', cancelled: 'रद्द',
+		listening: 'सुन रहा हूँ…', listening_tap: 'सुन रहा हूँ… रोकने के लिए फिर टैप करें', transcribing: 'लिख रहा हूँ…',
+		not_heard: 'सुनाई नहीं दिया। कृपया लिखें।', mic_err: 'माइक की समस्या। कृपया लिखें।', need_chrome: 'आवाज़ के लिए Chrome चाहिए। लिखें।',
+		save_fail: 'सहेज नहीं पाए: रकम नहीं मिली',
+	},
+	'te-IN': {
+		language: 'భాష', title_voice: 'సౌండ్‌బాక్స్ · వాయిస్ ఖాతా', status_idle: 'మాట్లాడటానికి నొక్కండి, లేదా కింద టైప్ చేయండి',
+		status_eleven: 'మాట్లాడటానికి నొక్కండి (ElevenLabs వాయిస్ ఆన్)', add: 'చేర్చు', understood: 'మునీమ్ అర్థం చేసుకున్నది',
+		confirmBtn: 'అవును, సరైనదే ✓', cancel: 'రద్దు', type: 'రకం', party: 'పేరు', amount: 'మొత్తం', confidence: 'నమ్మకం',
+		dues_h: 'కస్టమర్ల బాకీలు', no_dues: 'బాకీలు లేవు', ledger_h: 'తాజా ఖాతా నమోదులు',
+		mdr_h: 'MDR విలువ మీటర్ · గత 30 రోజులు', mdr_paid: 'UPIపై మీరు చెల్లించిన MDR', value_delivered: 'మునీమ్ అందించిన విలువ',
+		val_detail: (a, b, c) => `${a} సమయం ఆదా · ${b} బాకీ వసూలు · ${c} జరిమానాలు తప్పింపు`,
+		val_note: 'విలువ = ఆదా అయిన గంటలు × ₹150 + వసూలైన బాకీ + తప్పిన జరిమానాలు. ఉదాహరణ అంచనాలు.',
+		share_h: 'మీ డిజిటల్ వసూళ్లలో వాటా',
+		share_txt: (p, d) => `మొత్తం డిజిటల్ ${d} లో ${p} Paytm ద్వారా వచ్చింది. మిగిలినది ఇతర QR కోడ్‌లలో చీలిపోయింది.`,
+		share_note: 'పైలట్ ప్రధాన కొలమానం: మొత్తం వసూళ్లలో Paytm వాటా, 45వ రోజుకు కంట్రోల్ గ్రూప్ కంటే +15 పాయింట్లు.',
+		recon_h: 'ఆటో-రీకన్సిలియేషన్',
+		recon_missing: (n, amt, d) => `<b>${n} సెటిల్‌మెంట్ రాలేదు</b> — ${d} నాటి ${amt} అమ్మకాలు మీ బ్యాంకుకు చేరలేదు. మునీమ్ Paytm సపోర్ట్‌కు తెలియజేసింది.`,
+		recon_ok: 'అన్ని సెటిల్‌మెంట్లు సరిపోయాయి ✓', play: '🔊 నేటి సారాంశం వినండి', preparing: 'వాయిస్ సిద్ధమవుతోంది…', playing: 'ప్లే అవుతోంది · ఆపడానికి నొక్కండి',
+		credit_h: 'ఫ్లో ఆధారిత క్రెడిట్ (ఉదాహరణ)', credit_sub: 'నేటి Paytm వాటా వద్ద ముందస్తు ఆమోదిత పరిమితి',
+		climb1: 'మీ Paytm వాటా ఉంటే', climb2: 'పరిమితి',
+		credit_note: 'ఉదాహరణ మాత్రమే. నిజమైన ఆఫర్లు భాగస్వామి NBFCల నుండి సమ్మతి మరియు కీ ఫాక్ట్ స్టేట్‌మెంట్ తర్వాత వస్తాయి.',
+		forecast_h: 'క్యాష్-ఫ్లో అంచనా · తదుపరి 14 రోజులు',
+		alert_short: (d, b) => `<b>${d} న లోటు రావచ్చు</b> — అంచనా బ్యాలెన్స్ ${b}. సప్లయర్ చెల్లింపు రానుంది; బాకీలు వసూలు చేయండి లేదా చిన్న క్రెడిట్ లైన్ పరిశీలించండి.`,
+		alert_ok: 'తదుపరి 14 రోజుల్లో నగదు లోటు లేదు ✓', safety: '₹5,000 భద్రతా రేఖ', engine_llm: 'AI మోడల్', engine_basic: 'బేసిక్ పార్సర్',
+		understanding: 'మునీమ్ అర్థం చేసుకుంటోంది…', confirm_status: 'దయచేసి నిర్ధారించండి', saved_status: 'సేవ్ అయింది ✓', cancelled: 'రద్దు చేశారు',
+		listening: 'వింటున్నాను…', listening_tap: 'వింటున్నాను… ఆపడానికి మళ్లీ నొక్కండి', transcribing: 'రాస్తున్నాను…',
+		not_heard: 'వినిపించలేదు. దయచేసి టైప్ చేయండి.', mic_err: 'మైక్ సమస్య. టైప్ చేయండి.', need_chrome: 'వాయిస్‌కు Chrome కావాలి. టైప్ చేయండి.',
+		save_fail: 'సేవ్ కాలేదు: మొత్తం లేదు',
+	},
+	'kn-IN': {
+		language: 'ಭಾಷೆ', title_voice: 'ಸೌಂಡ್‌ಬಾಕ್ಸ್ · ಧ್ವನಿ ಖಾತೆ', status_idle: 'ಮಾತನಾಡಲು ಟ್ಯಾಪ್ ಮಾಡಿ, ಅಥವಾ ಕೆಳಗೆ ಟೈಪ್ ಮಾಡಿ',
+		status_eleven: 'ಮಾತನಾಡಲು ಟ್ಯಾಪ್ ಮಾಡಿ (ElevenLabs ಧ್ವನಿ ಆನ್)', add: 'ಸೇರಿಸಿ', understood: 'ಮುನೀಮ್ ಅರ್ಥಮಾಡಿಕೊಂಡಿದ್ದು',
+		confirmBtn: 'ಹೌದು, ಸರಿ ✓', cancel: 'ರದ್ದು', type: 'ಪ್ರಕಾರ', party: 'ಹೆಸರು', amount: 'ಮೊತ್ತ', confidence: 'ವಿಶ್ವಾಸ',
+		dues_h: 'ಗ್ರಾಹಕರ ಬಾಕಿ', no_dues: 'ಬಾಕಿ ಇಲ್ಲ', ledger_h: 'ಇತ್ತೀಚಿನ ಖಾತೆ ನಮೂದುಗಳು',
+		mdr_h: 'MDR ಮೌಲ್ಯ ಮೀಟರ್ · ಕಳೆದ 30 ದಿನ', mdr_paid: 'UPI ಮೇಲೆ ನೀವು ಪಾವತಿಸಿದ MDR', value_delivered: 'ಮುನೀಮ್ ನೀಡಿದ ಮೌಲ್ಯ',
+		val_detail: (a, b, c) => `${a} ಸಮಯ ಉಳಿತಾಯ · ${b} ಬಾಕಿ ವಸೂಲಿ · ${c} ದಂಡ ತಪ್ಪಿಸಿದ್ದು`,
+		val_note: 'ಮೌಲ್ಯ = ಉಳಿದ ಗಂಟೆಗಳು × ₹150 + ವಸೂಲಾದ ಬಾಕಿ + ತಪ್ಪಿದ ದಂಡ. ಉದಾಹರಣೆ ಅಂದಾಜುಗಳು.',
+		share_h: 'ನಿಮ್ಮ ಡಿಜಿಟಲ್ ಸಂಗ್ರಹದಲ್ಲಿ ಪಾಲು',
+		share_txt: (p, d) => `ಒಟ್ಟು ಡಿಜಿಟಲ್ ${d} ರಲ್ಲಿ ${p} Paytm ಮೂಲಕ ಬಂದಿದೆ. ಉಳಿದದ್ದು ಇತರ QR ಕೋಡ್‌ಗಳಲ್ಲಿ ಹಂಚಿಹೋಗಿದೆ.`,
+		share_note: 'ಪೈಲಟ್ ಮುಖ್ಯ ಮಾಪನ: ಒಟ್ಟು ಸಂಗ್ರಹದಲ್ಲಿ Paytm ಪಾಲು, 45ನೇ ದಿನಕ್ಕೆ ಕಂಟ್ರೋಲ್ ಗುಂಪಿಗಿಂತ +15 ಅಂಕ.',
+		recon_h: 'ಸ್ವಯಂ ರಿಕನ್ಸಿಲಿಯೇಶನ್',
+		recon_missing: (n, amt, d) => `<b>${n} ಸೆಟಲ್‌ಮೆಂಟ್ ಬಂದಿಲ್ಲ</b> — ${d} ರ ${amt} ಮಾರಾಟ ನಿಮ್ಮ ಬ್ಯಾಂಕ್ ತಲುಪಿಲ್ಲ. ಮುನೀಮ್ Paytm ಸಪೋರ್ಟ್‌ಗೆ ತಿಳಿಸಿದೆ.`,
+		recon_ok: 'ಎಲ್ಲಾ ಸೆಟಲ್‌ಮೆಂಟ್‌ಗಳು ಹೊಂದಿಕೆಯಾಗಿವೆ ✓', play: '🔊 ಇಂದಿನ ಸಾರಾಂಶ ಕೇಳಿ', preparing: 'ಧ್ವನಿ ಸಿದ್ಧವಾಗುತ್ತಿದೆ…', playing: 'ಪ್ಲೇ ಆಗುತ್ತಿದೆ · ನಿಲ್ಲಿಸಲು ಟ್ಯಾಪ್ ಮಾಡಿ',
+		credit_h: 'ಫ್ಲೋ ಆಧಾರಿತ ಕ್ರೆಡಿಟ್ (ಉದಾಹರಣೆ)', credit_sub: 'ಇಂದಿನ Paytm ಪಾಲಿನಲ್ಲಿ ಪೂರ್ವ-ಅನುಮೋದಿತ ಮಿತಿ',
+		climb1: 'ನಿಮ್ಮ Paytm ಪಾಲು ಇದ್ದರೆ', climb2: 'ಮಿತಿ',
+		credit_note: 'ಉದಾಹರಣೆ ಮಾತ್ರ. ನಿಜವಾದ ಆಫರ್‌ಗಳು ಪಾಲುದಾರ NBFCಗಳಿಂದ ಒಪ್ಪಿಗೆ ಮತ್ತು ಕೀ ಫ್ಯಾಕ್ಟ್ ಸ್ಟೇಟ್‌ಮೆಂಟ್ ನಂತರ ಬರುತ್ತವೆ.',
+		forecast_h: 'ನಗದು ಹರಿವಿನ ಮುನ್ಸೂಚನೆ · ಮುಂದಿನ 14 ದಿನ',
+		alert_short: (d, b) => `<b>${d} ರಂದು ಕೊರತೆ ಸಾಧ್ಯತೆ</b> — ಅಂದಾಜು ಬ್ಯಾಲೆನ್ಸ್ ${b}. ಪೂರೈಕೆದಾರರ ಪಾವತಿ ಬರಲಿದೆ; ಬಾಕಿ ವಸೂಲಿ ಮಾಡಿ ಅಥವಾ ಸಣ್ಣ ಕ್ರೆಡಿಟ್ ಲೈನ್ ಪರಿಗಣಿಸಿ.`,
+		alert_ok: 'ಮುಂದಿನ 14 ದಿನಗಳಲ್ಲಿ ನಗದು ಕೊರತೆ ಇಲ್ಲ ✓', safety: '₹5,000 ಸುರಕ್ಷತಾ ರೇಖೆ', engine_llm: 'AI ಮಾದರಿ', engine_basic: 'ಮೂಲ ಪಾರ್ಸರ್',
+		understanding: 'ಮುನೀಮ್ ಅರ್ಥಮಾಡಿಕೊಳ್ಳುತ್ತಿದೆ…', confirm_status: 'ದಯವಿಟ್ಟು ಖಚಿತಪಡಿಸಿ', saved_status: 'ಉಳಿಸಲಾಗಿದೆ ✓', cancelled: 'ರದ್ದುಗೊಳಿಸಲಾಗಿದೆ',
+		listening: 'ಕೇಳುತ್ತಿದ್ದೇನೆ…', listening_tap: 'ಕೇಳುತ್ತಿದ್ದೇನೆ… ನಿಲ್ಲಿಸಲು ಮತ್ತೆ ಟ್ಯಾಪ್ ಮಾಡಿ', transcribing: 'ಬರೆಯುತ್ತಿದ್ದೇನೆ…',
+		not_heard: 'ಕೇಳಿಸಲಿಲ್ಲ. ದಯವಿಟ್ಟು ಟೈಪ್ ಮಾಡಿ.', mic_err: 'ಮೈಕ್ ಸಮಸ್ಯೆ. ಟೈಪ್ ಮಾಡಿ.', need_chrome: 'ಧ್ವನಿಗೆ Chrome ಬೇಕು. ಟೈಪ್ ಮಾಡಿ.',
+		save_fail: 'ಉಳಿಸಲಾಗಲಿಲ್ಲ: ಮೊತ್ತ ಇಲ್ಲ',
+	},
+	'ta-IN': {
+		language: 'மொழி', title_voice: 'சவுண்ட்பாக்ஸ் · குரல் கணக்கு', status_idle: 'பேச தட்டவும், அல்லது கீழே தட்டச்சு செய்யவும்',
+		status_eleven: 'பேச தட்டவும் (ElevenLabs குரல் இயக்கத்தில்)', add: 'சேர்', understood: 'முனீம் புரிந்துகொண்டது',
+		confirmBtn: 'ஆம், சரி ✓', cancel: 'ரத்து', type: 'வகை', party: 'பெயர்', amount: 'தொகை', confidence: 'நம்பிக்கை',
+		dues_h: 'வாடிக்கையாளர் நிலுவை', no_dues: 'நிலுவை இல்லை', ledger_h: 'சமீபத்திய கணக்கு பதிவுகள்',
+		mdr_h: 'MDR மதிப்பு மீட்டர் · கடந்த 30 நாட்கள்', mdr_paid: 'UPI-இல் நீங்கள் செலுத்திய MDR', value_delivered: 'முனீம் வழங்கிய மதிப்பு',
+		val_detail: (a, b, c) => `${a} நேர சேமிப்பு · ${b} நிலுவை வசூல் · ${c} அபராதம் தவிர்ப்பு`,
+		val_note: 'மதிப்பு = சேமித்த மணிநேரம் × ₹150 + வசூலான நிலுவை + தவிர்த்த அபராதம். எடுத்துக்காட்டு மதிப்பீடுகள்.',
+		share_h: 'உங்கள் டிஜிட்டல் வசூலில் பங்கு',
+		share_txt: (p, d) => `மொத்த டிஜிட்டல் ${d}-இல் ${p} Paytm மூலம் வந்தது. மீதி மற்ற QR குறியீடுகளில் பிரிந்துள்ளது.`,
+		share_note: 'பைலட் முக்கிய அளவீடு: மொத்த வசூலில் Paytm பங்கு, 45-ஆம் நாளுக்குள் கட்டுப்பாட்டு குழுவை விட +15 புள்ளிகள்.',
+		recon_h: 'தானியங்கி ஒப்பீடு',
+		recon_missing: (n, amt, d) => `<b>${n} செட்டில்மென்ட் வரவில்லை</b> — ${d} அன்றைய ${amt} விற்பனை உங்கள் வங்கிக்கு வரவில்லை. முனீம் Paytm ஆதரவுக்குத் தெரிவித்துள்ளது.`,
+		recon_ok: 'அனைத்து செட்டில்மென்ட்களும் பொருந்தின ✓', play: '🔊 இன்றைய சுருக்கத்தைக் கேளுங்கள்', preparing: 'குரல் தயாராகிறது…', playing: 'ஒலிக்கிறது · நிறுத்த தட்டவும்',
+		credit_h: 'ஓட்ட அடிப்படையிலான கடன் (எடுத்துக்காட்டு)', credit_sub: 'இன்றைய Paytm பங்கில் முன்-அனுமதிக்கப்பட்ட வரம்பு',
+		climb1: 'உங்கள் Paytm பங்கு இருந்தால்', climb2: 'வரம்பு',
+		credit_note: 'எடுத்துக்காட்டு மட்டுமே. உண்மையான சலுகைகள் கூட்டாளி NBFC-களிடமிருந்து ஒப்புதல் மற்றும் முக்கிய உண்மை அறிக்கைக்குப் பின் வரும்.',
+		forecast_h: 'பணப்புழக்க முன்னறிவிப்பு · அடுத்த 14 நாட்கள்',
+		alert_short: (d, b) => `<b>${d} அன்று பற்றாக்குறை வரலாம்</b> — கணிக்கப்பட்ட இருப்பு ${b}. சப்ளையர் கட்டணம் வரவுள்ளது; நிலுவையை வசூலிக்கவும் அல்லது சிறிய கடன் வரம்பைப் பரிசீலிக்கவும்.`,
+		alert_ok: 'அடுத்த 14 நாட்களில் பணப் பற்றாக்குறை இல்லை ✓', safety: '₹5,000 பாதுகாப்பு கோடு', engine_llm: 'AI மாடல்', engine_basic: 'அடிப்படை பார்சர்',
+		understanding: 'முனீம் புரிந்துகொள்கிறது…', confirm_status: 'தயவுசெய்து உறுதிப்படுத்தவும்', saved_status: 'சேமிக்கப்பட்டது ✓', cancelled: 'ரத்து செய்யப்பட்டது',
+		listening: 'கேட்கிறேன்…', listening_tap: 'கேட்கிறேன்… நிறுத்த மீண்டும் தட்டவும்', transcribing: 'எழுதுகிறேன்…',
+		not_heard: 'கேட்கவில்லை. தட்டச்சு செய்யவும்.', mic_err: 'மைக் சிக்கல். தட்டச்சு செய்யவும்.', need_chrome: 'குரலுக்கு Chrome தேவை. தட்டச்சு செய்யவும்.',
+		save_fail: 'சேமிக்க முடியவில்லை: தொகை இல்லை',
+	},
+	'en-IN': {
+		language: 'Language', title_voice: 'Soundbox · voice ledger', status_idle: 'Tap and speak, or type below',
+		status_eleven: 'Tap and speak (ElevenLabs voice on)', add: 'Add', understood: 'Munim understood',
+		confirmBtn: 'Yes, correct ✓', cancel: 'Cancel', type: 'Type', party: 'Party', amount: 'Amount', confidence: 'Confidence',
+		dues_h: 'Customer dues', no_dues: 'No dues', ledger_h: 'Latest ledger entries',
+		mdr_h: 'MDR value meter · last 30 days', mdr_paid: 'MDR you paid on UPI', value_delivered: 'Value Munim delivered',
+		val_detail: (a, b, c) => `${a} time saved · ${b} dues nudged · ${c} penalties avoided`,
+		val_note: 'Value = bookkeeping hours saved × ₹150 + dues recovered + shortfall penalties avoided. Illustrative assumptions.',
+		share_h: 'Share of your digital collections',
+		share_txt: (p, d) => `${p} via Paytm of ${d} digital. The rest is split across other QR codes.`,
+		share_note: 'Pilot proof metric: Paytm share of total collections, +15 pp vs control by day 45.',
+		recon_h: 'Auto-reconciliation',
+		recon_missing: (n, amt, d) => `<b>${n} settlement missing</b> — ${amt} sales on ${d} never reached your bank. Munim has raised it with Paytm support.`,
+		recon_ok: 'All settlements matched ✓', play: '🔊 Play daily summary', preparing: 'Preparing voice…', playing: 'Playing · tap to stop',
+		credit_h: 'Flow-based credit (illustration)', credit_sub: "Pre-approved limit at today's Paytm share",
+		climb1: 'If your Paytm share is', climb2: 'Limit',
+		credit_note: 'Illustrative only. Real offers come from partner NBFCs after consent and a key fact statement.',
+		forecast_h: 'Cash-flow forecast · next 14 days',
+		alert_short: (d, b) => `<b>Shortfall expected on ${d}</b> — projected balance ${b}. A supplier payment is due; collect dues or consider a small credit line.`,
+		alert_ok: 'No cash shortfall expected in the next 14 days ✓', safety: '₹5,000 safety line', engine_llm: 'AI model', engine_basic: 'basic parser',
+		understanding: 'Munim is understanding…', confirm_status: 'Please confirm', saved_status: 'Saved ✓', cancelled: 'Cancelled',
+		listening: 'Listening…', listening_tap: 'Listening… tap again to stop', transcribing: 'Transcribing…',
+		not_heard: 'Could not hear that. Type instead.', mic_err: 'Mic problem. Type instead.', need_chrome: 'Voice needs Chrome. Type instead.',
+		save_fail: 'Could not save: amount missing',
+	},
+};
+const EXTRA = {
+	'hi-IN': { edit_hint: 'गलत लगे तो नीचे सुधारें', clear: 'साफ़ करें', delete: 'हटाएँ', deleted: 'प्रविष्टि हटा दी ✓', delete_fail: 'हटा नहीं पाए',
+		delete_confirm: (p, a) => `${p} की ${a} की प्रविष्टि हटाएँ?` },
+	'te-IN': { edit_hint: 'తప్పుంటే కింద సరిదిద్దండి', clear: 'తొలగించు', delete: 'తొలగించు', deleted: 'నమోదు తొలగించబడింది ✓', delete_fail: 'తొలగించలేకపోయాం',
+		delete_confirm: (p, a) => `${p} ${a} నమోదును తొలగించాలా?` },
+	'kn-IN': { edit_hint: 'ತಪ್ಪಿದ್ದರೆ ಕೆಳಗೆ ತಿದ್ದಿ', clear: 'ತೆರವುಗೊಳಿಸಿ', delete: 'ಅಳಿಸಿ', deleted: 'ನಮೂದು ಅಳಿಸಲಾಗಿದೆ ✓', delete_fail: 'ಅಳಿಸಲಾಗಲಿಲ್ಲ',
+		delete_confirm: (p, a) => `${p} ${a} ನಮೂದನ್ನು ಅಳಿಸಬೇಕೇ?` },
+	'ta-IN': { edit_hint: 'தவறாக இருந்தால் கீழே திருத்தவும்', clear: 'அழி', delete: 'நீக்கு', deleted: 'பதிவு நீக்கப்பட்டது ✓', delete_fail: 'நீக்க முடியவில்லை',
+		delete_confirm: (p, a) => `${p} ${a} பதிவை நீக்கவா?` },
+	'en-IN': { edit_hint: 'Wrong? Edit below before saving', clear: 'Clear', delete: 'Delete', deleted: 'Entry deleted ✓', delete_fail: 'Could not delete',
+		delete_confirm: (p, a) => `Delete the entry for ${p}, ${a}?` },
+};
+for (const k of Object.keys(EXTRA)) Object.assign(UI[k], EXTRA[k]);
+
+// Live-transaction text: payment modes, "what you added" lines, settlement table
+const EXTRA2 = {
+	'hi-IN': {
+		pay_mode: 'भुगतान का तरीका', ch_cash: 'नकद', ch_paytm: 'Paytm UPI', ch_other_upi: 'दूसरा UPI', ch_card: 'कार्ड',
+		live_none: 'ये आंकड़े बदलते देखने के लिए कोई भुगतान जोड़ें।',
+		mdr_live: (n, m) => `आपकी जोड़ी ${n} प्रविष्टियाँ शामिल: +${m} MDR`,
+		share_live: (n, p, d) => `आपकी ${n} प्रविष्टियाँ: ${d} डिजिटल में से ${p} Paytm से।`,
+		val_live: (n, v) => `आपकी ${n} प्रविष्टियों से +${v}`,
+		th_channel: 'माध्यम', th_logged: 'दर्ज', th_settled: 'सेटल', th_pending: 'बाकी',
+		settle_btn: 'अगले दिन का सेटलमेंट दिखाएँ', settled_ok: 'बाकी सेटलमेंट मिल गए ✓',
+		pending_note: (n, a) => `${n} भुगतान, ${a}, कल तक सेटल होंगे।`,
+	},
+	'te-IN': {
+		pay_mode: 'చెల్లింపు విధానం', ch_cash: 'నగదు', ch_paytm: 'Paytm UPI', ch_other_upi: 'ఇతర UPI', ch_card: 'కార్డ్',
+		live_none: 'ఈ సంఖ్యలు మారడం చూడటానికి ఒక చెల్లింపు జోడించండి.',
+		mdr_live: (n, m) => `మీరు జోడించిన ${n} నమోదులు కలిపి: +${m} MDR`,
+		share_live: (n, p, d) => `మీరు జోడించిన ${n} నమోదులు: ${d} డిజిటల్‌లో ${p} Paytm ద్వారా.`,
+		val_live: (n, v) => `మీరు జోడించిన ${n} నమోదుల నుండి +${v}`,
+		th_channel: 'మాధ్యమం', th_logged: 'నమోదు', th_settled: 'సెటిల్', th_pending: 'పెండింగ్',
+		settle_btn: 'మరుసటి రోజు సెటిల్‌మెంట్ చూపించు', settled_ok: 'పెండింగ్ సెటిల్‌మెంట్లు సరిపోయాయి ✓',
+		pending_note: (n, a) => `${n} చెల్లింపులు, ${a}, రేపటికి సెటిల్ అవుతాయి.`,
+	},
+	'kn-IN': {
+		pay_mode: 'ಪಾವತಿ ವಿಧಾನ', ch_cash: 'ನಗದು', ch_paytm: 'Paytm UPI', ch_other_upi: 'ಇತರ UPI', ch_card: 'ಕಾರ್ಡ್',
+		live_none: 'ಈ ಸಂಖ್ಯೆಗಳು ಬದಲಾಗುವುದನ್ನು ನೋಡಲು ಪಾವತಿ ಸೇರಿಸಿ.',
+		mdr_live: (n, m) => `ನೀವು ಸೇರಿಸಿದ ${n} ನಮೂದುಗಳು ಸೇರಿವೆ: +${m} MDR`,
+		share_live: (n, p, d) => `ನೀವು ಸೇರಿಸಿದ ${n} ನಮೂದುಗಳು: ${d} ಡಿಜಿಟಲ್‌ನಲ್ಲಿ ${p} Paytm ಮೂಲಕ.`,
+		val_live: (n, v) => `ನೀವು ಸೇರಿಸಿದ ${n} ನಮೂದುಗಳಿಂದ +${v}`,
+		th_channel: 'ಮಾಧ್ಯಮ', th_logged: 'ದಾಖಲು', th_settled: 'ಸೆಟಲ್', th_pending: 'ಬಾಕಿ',
+		settle_btn: 'ಮರುದಿನದ ಸೆಟಲ್‌ಮೆಂಟ್ ತೋರಿಸಿ', settled_ok: 'ಬಾಕಿ ಸೆಟಲ್‌ಮೆಂಟ್‌ಗಳು ಹೊಂದಿಕೆಯಾಗಿವೆ ✓',
+		pending_note: (n, a) => `${n} ಪಾವತಿಗಳು, ${a}, ನಾಳೆಯೊಳಗೆ ಸೆಟಲ್ ಆಗುತ್ತವೆ.`,
+	},
+	'ta-IN': {
+		pay_mode: 'செலுத்தும் முறை', ch_cash: 'ரொக்கம்', ch_paytm: 'Paytm UPI', ch_other_upi: 'பிற UPI', ch_card: 'கார்டு',
+		live_none: 'இந்த எண்கள் மாறுவதைப் பார்க்க ஒரு கட்டணத்தைச் சேர்க்கவும்.',
+		mdr_live: (n, m) => `நீங்கள் சேர்த்த ${n} பதிவுகள் உட்பட: +${m} MDR`,
+		share_live: (n, p, d) => `நீங்கள் சேர்த்த ${n} பதிவுகள்: ${d} டிஜிட்டலில் ${p} Paytm மூலம்.`,
+		val_live: (n, v) => `நீங்கள் சேர்த்த ${n} பதிவுகளிலிருந்து +${v}`,
+		th_channel: 'வழி', th_logged: 'பதிவு', th_settled: 'செட்டில்', th_pending: 'நிலுவை',
+		settle_btn: 'அடுத்த நாள் செட்டில்மென்ட்டைக் காட்டு', settled_ok: 'நிலுவை செட்டில்மென்ட்கள் பொருந்தின ✓',
+		pending_note: (n, a) => `${n} கட்டணங்கள், ${a}, நாளைக்குள் செட்டில் ஆகும்.`,
+	},
+	'en-IN': {
+		pay_mode: 'Paid via', ch_cash: 'Cash', ch_paytm: 'Paytm UPI', ch_other_upi: 'Other UPI', ch_card: 'Card',
+		live_none: 'Add a payment to see these numbers move.',
+		mdr_live: (n, m) => `Includes ${n} entries you added: +${m} MDR`,
+		share_live: (n, p, d) => `${n} entries you added: ${p} via Paytm of ${d} digital.`,
+		val_live: (n, v) => `+${v} from ${n} entries you added`,
+		th_channel: 'Channel', th_logged: 'Logged', th_settled: 'Settled', th_pending: 'Pending',
+		settle_btn: 'Simulate next-day settlement', settled_ok: 'Pending settlements matched ✓',
+		pending_note: (n, a) => `${n} payments worth ${a} will settle by tomorrow.`,
+	},
+};
+for (const k of Object.keys(EXTRA2)) Object.assign(UI[k], EXTRA2[k]);
+
+const EXTRA3 = {
+	'en-IN': { chart_h: 'Daily collections by channel · last 30 days', tx_h: 'Transactions · last 30 days', prev: 'Prev', next: 'Next', f_all: 'All', f_expense: 'Expenses', f_udhaar: 'Udhaar', f_pending: 'Pending',
+		th_date: 'Date', th_party: 'Party', th_type: 'Type', th_amount: 'Amount', th_mdr: 'MDR', th_status: 'Status', st_settled: 'Settled', st_pending: 'Pending', st_missing: 'Missing',
+		tx_count: (n) => `(${n})`, page_of: (p, n) => `${p} / ${n}`, resolve_btn: 'Raise with Paytm', legend_expense: 'Expenses' },
+	'hi-IN': { chart_h: 'चैनल के हिसाब से रोज़ की वसूली · पिछले 30 दिन', tx_h: 'लेन-देन · पिछले 30 दिन', prev: 'पिछला', next: 'अगला', f_all: 'सभी', f_expense: 'खर्च', f_udhaar: 'उधार', f_pending: 'बाकी',
+		th_date: 'तारीख', th_party: 'नाम', th_type: 'प्रकार', th_amount: 'रकम', th_mdr: 'MDR', th_status: 'स्थिति', st_settled: 'सेटल', st_pending: 'बाकी', st_missing: 'गायब',
+		tx_count: (n) => `(${n})`, page_of: (p, n) => `${p} / ${n}`, resolve_btn: 'Paytm को बताएँ', legend_expense: 'खर्च' },
+	'te-IN': { chart_h: 'ఛానెల్ వారీగా రోజువారీ వసూళ్లు · గత 30 రోజులు', tx_h: 'లావాదేవీలు · గత 30 రోజులు', prev: 'ముందు', next: 'తర్వాత', f_all: 'అన్నీ', f_expense: 'ఖర్చులు', f_udhaar: 'అప్పు', f_pending: 'పెండింగ్',
+		th_date: 'తేదీ', th_party: 'పేరు', th_type: 'రకం', th_amount: 'మొత్తం', th_mdr: 'MDR', th_status: 'స్థితి', st_settled: 'సెటిల్', st_pending: 'పెండింగ్', st_missing: 'రాలేదు',
+		tx_count: (n) => `(${n})`, page_of: (p, n) => `${p} / ${n}`, resolve_btn: 'Paytmకు తెలియజేయి', legend_expense: 'ఖర్చులు' },
+	'kn-IN': { chart_h: 'ಚಾನೆಲ್ ಪ್ರಕಾರ ದೈನಂದಿನ ಸಂಗ್ರಹ · ಕಳೆದ 30 ದಿನ', tx_h: 'ವಹಿವಾಟುಗಳು · ಕಳೆದ 30 ದಿನ', prev: 'ಹಿಂದೆ', next: 'ಮುಂದೆ', f_all: 'ಎಲ್ಲಾ', f_expense: 'ಖರ್ಚು', f_udhaar: 'ಸಾಲ', f_pending: 'ಬಾಕಿ',
+		th_date: 'ದಿನಾಂಕ', th_party: 'ಹೆಸರು', th_type: 'ಪ್ರಕಾರ', th_amount: 'ಮೊತ್ತ', th_mdr: 'MDR', th_status: 'ಸ್ಥಿತಿ', st_settled: 'ಸೆಟಲ್', st_pending: 'ಬಾಕಿ', st_missing: 'ಬಂದಿಲ್ಲ',
+		tx_count: (n) => `(${n})`, page_of: (p, n) => `${p} / ${n}`, resolve_btn: 'Paytm ಗೆ ತಿಳಿಸಿ', legend_expense: 'ಖರ್ಚು' },
+	'ta-IN': { chart_h: 'வழி வாரியாக தினசரி வசூல் · கடந்த 30 நாட்கள்', tx_h: 'பரிவர்த்தனைகள் · கடந்த 30 நாட்கள்', prev: 'முந்தைய', next: 'அடுத்த', f_all: 'அனைத்தும்', f_expense: 'செலவுகள்', f_udhaar: 'கடன்', f_pending: 'நிலுவை',
+		th_date: 'தேதி', th_party: 'பெயர்', th_type: 'வகை', th_amount: 'தொகை', th_mdr: 'MDR', th_status: 'நிலை', st_settled: 'செட்டில்', st_pending: 'நிலுவை', st_missing: 'வரவில்லை',
+		tx_count: (n) => `(${n})`, page_of: (p, n) => `${p} / ${n}`, resolve_btn: 'Paytm-க்கு தெரிவி', legend_expense: 'செலவு' },
+};
+for (const k of Object.keys(EXTRA3)) Object.assign(UI[k], EXTRA3[k]);
+
+const EXTRA4 = {
+	'en-IN': { spend_h: 'Where your money went · last 30 days', reason: 'Reason / note', category: 'Spent on', no_spend: 'No spending yet',
+		cat_stock: 'Stock purchase', cat_wages: 'Wages', cat_rent_utilities: 'Rent & bills', cat_transport: 'Transport', cat_packaging: 'Packaging', cat_loan_emi: 'Loan / EMI', cat_personal: 'Personal', cat_other: 'Other', cat_credit: 'Credit given (udhaar)' },
+	'hi-IN': { spend_h: 'आपका पैसा कहाँ गया · पिछले 30 दिन', reason: 'कारण / नोट', category: 'किस पर खर्च', no_spend: 'अभी कोई खर्च नहीं',
+		cat_stock: 'माल की खरीद', cat_wages: 'तनख्वाह', cat_rent_utilities: 'किराया और बिल', cat_transport: 'ढुलाई', cat_packaging: 'पैकिंग', cat_loan_emi: 'लोन / EMI', cat_personal: 'निजी', cat_other: 'अन्य', cat_credit: 'उधार दिया' },
+	'te-IN': { spend_h: 'మీ డబ్బు ఎక్కడికి వెళ్లింది · గత 30 రోజులు', reason: 'కారణం / గమనిక', category: 'దేనికి ఖర్చు', no_spend: 'ఇంకా ఖర్చులు లేవు',
+		cat_stock: 'సరుకు కొనుగోలు', cat_wages: 'జీతాలు', cat_rent_utilities: 'అద్దె & బిల్లులు', cat_transport: 'రవాణా', cat_packaging: 'ప్యాకింగ్', cat_loan_emi: 'లోన్ / EMI', cat_personal: 'వ్యక్తిగతం', cat_other: 'ఇతర', cat_credit: 'అప్పు ఇచ్చినది' },
+	'kn-IN': { spend_h: 'ನಿಮ್ಮ ಹಣ ಎಲ್ಲಿಗೆ ಹೋಯಿತು · ಕಳೆದ 30 ದಿನ', reason: 'ಕಾರಣ / ಟಿಪ್ಪಣಿ', category: 'ಯಾವುದಕ್ಕೆ ಖರ್ಚು', no_spend: 'ಇನ್ನೂ ಖರ್ಚು ಇಲ್ಲ',
+		cat_stock: 'ಸರಕು ಖರೀದಿ', cat_wages: 'ಸಂಬಳ', cat_rent_utilities: 'ಬಾಡಿಗೆ ಮತ್ತು ಬಿಲ್', cat_transport: 'ಸಾಗಾಟ', cat_packaging: 'ಪ್ಯಾಕಿಂಗ್', cat_loan_emi: 'ಸಾಲ / EMI', cat_personal: 'ವೈಯಕ್ತಿಕ', cat_other: 'ಇತರೆ', cat_credit: 'ಕೊಟ್ಟ ಸಾಲ' },
+	'ta-IN': { spend_h: 'உங்கள் பணம் எங்கே போனது · கடந்த 30 நாட்கள்', reason: 'காரணம் / குறிப்பு', category: 'எதற்கு செலவு', no_spend: 'இன்னும் செலவு இல்லை',
+		cat_stock: 'சரக்கு வாங்குதல்', cat_wages: 'சம்பளம்', cat_rent_utilities: 'வாடகை & கட்டணம்', cat_transport: 'போக்குவரத்து', cat_packaging: 'பேக்கிங்', cat_loan_emi: 'கடன் / EMI', cat_personal: 'தனிப்பட்ட', cat_other: 'மற்றவை', cat_credit: 'கொடுத்த கடன்' },
+};
+for (const k of Object.keys(EXTRA4)) Object.assign(UI[k], EXTRA4[k]);
+const CATS = ['stock', 'wages', 'rent_utilities', 'transport', 'packaging', 'loan_emi', 'personal', 'other'];
+const catLabel = (c) => t('cat_' + c);
+const CAT_COLOR = { stock: '#002e6e', wages: '#00baf2', rent_utilities: '#e8a317', transport: '#1a9d5c', packaging: '#9fb2cc', loan_emi: '#d64545', personal: '#7a5af8', other: '#6b7a90', credit: '#c2410c' };
+function drawSpend(spend) {
+	const total = spend.reduce((a, x) => a + x.amount, 0);
+	$('spend').innerHTML = spend.length
+		? spend.map((x) => `<div style="margin:6px 0"><div class="row" style="justify-content:space-between;font-size:13px"><span>${catLabel(x.category)}</span><b>${inr(x.amount)} <span class="mute">${Math.round((x.amount / total) * 100)}%</span></b></div>`
+			+ `<div class="bar"><div style="width:${(x.amount / total) * 100}%;background:${CAT_COLOR[x.category] || '#6b7a90'}"></div></div></div>`).join('')
+		: `<div class="mute">${t('no_spend')}</div>`;
+}
+const chLabel = (c) => t('ch_' + c);
+
+// Flash a number when it changes so the effect of a new transaction is obvious
+const prevVal = {};
+function flash(id, val) {
+	const el = $(id);
+	if (prevVal[id] !== undefined && prevVal[id] !== val) { el.classList.remove('flash'); void el.offsetWidth; el.classList.add('flash'); }
+	prevVal[id] = val;
+}
+const t = (key, ...args) => {
+	const v = (UI[$('lang').value] || UI['en-IN'])[key] ?? UI['en-IN'][key] ?? key;
+	return typeof v === 'function' ? v(...args) : v;
+};
+function applyStatic() {
+	document.documentElement.lang = $('lang').value.slice(0, 2);
+	document.querySelectorAll('[data-i18n]').forEach((el) => { el.textContent = t(el.dataset.i18n); });
+	$('txt').placeholder = EXAMPLES[$('lang').value][0];
+	$('go').textContent = t('add');
+	$('clear').title = $('clear').ariaLabel = t('clear');
+}
+const idleStatus = () => t(cfg.eleven ? 'status_eleven' : 'status_idle');
 // Indian-system spoken amounts: "827170" -> "8 lakh 27 thousand 1 hundred 70" in the chosen language's words,
 // so the voice never falls back to "million" style grouping.
 const UNITS = {
@@ -215,7 +521,7 @@ const num = (value) => {
 };
 function summaryText() {
 	const s = state;
-	const dues = s.balances.reduce((a, b) => a + b.due, 0);
+	const dues = s.balances.filter((b) => b.due > 0).reduce((a, b) => a + b.due, 0);
 	return lx().summary(num(s.totals.cash + s.totals.digital), num(dues)) + (s.recon.missingCount ? lx().missing(num(s.recon.missingAmt)) : '');
 }
 function refreshSummary() {
@@ -270,9 +576,9 @@ function summaryButtonState(s) {
 	const b = $('speak');
 	b.dataset.state = s;
 	b.disabled = false;
-	if (s === 'loading') { b.disabled = true; b.innerHTML = '<span class="spin"></span> Preparing voice…'; $('summaryWrap').classList.remove('speaking'); }
-	else if (s === 'playing') { b.innerHTML = '<span class="eq"><i></i><i></i><i></i><i></i></span> Playing · tap to stop'; $('summaryWrap').classList.add('speaking'); }
-	else { b.innerHTML = '🔊 Play daily summary'; $('summaryWrap').classList.remove('speaking'); }
+	if (s === 'loading') { b.disabled = true; b.innerHTML = '<span class="spin"></span> ' + t('preparing'); $('summaryWrap').classList.remove('speaking'); }
+	else if (s === 'playing') { b.innerHTML = '<span class="eq"><i></i><i></i><i></i><i></i></span> ' + t('playing'); $('summaryWrap').classList.add('speaking'); }
+	else { b.innerHTML = t('play'); $('summaryWrap').classList.remove('speaking'); }
 }
 
 function renderChips() {
@@ -295,13 +601,27 @@ function render() {
 	$('shop').textContent = `${s.merchant.name} · ${s.merchant.city} · ${s.merchant.soundbox}`;
 	$('mdr').textContent = inr(s.mdr.all);
 	$('val').textContent = inr(s.value.total);
-	$('valdetail').textContent = `${inr(s.value.time)} time saved · ${inr(s.value.duesRecovered)} dues nudged · ${inr(s.value.avoided)} penalties avoided`;
-	$('share').textContent = s.share + '%';
-	$('sharebar').style.width = s.share + '%';
-	$('sharetxt').textContent = `${inr(s.totals.paytm)} via Paytm of ${inr(s.totals.digital)} digital. The rest is split across other QR codes.`;
+	flash('mdr', s.mdr.all); flash('val', s.value.total); flash('share', s.share1); flash('limit', s.credit.current);
+	const lv = s.live;
+	$('mdrLive').className = 'live' + (lv.entries ? '' : ' none');
+	$('mdrLive').textContent = lv.entries ? t('mdr_live', lv.entries, inr(lv.mdr)) + ' · ' + t('val_live', lv.entries, inr(lv.value)) : t('live_none');
+	$('shareLive').className = 'live' + (lv.moneyIn ? '' : ' none');
+	$('shareLive').textContent = lv.moneyIn ? t('share_live', lv.moneyIn, inr(lv.paytm), inr(lv.digital)) + ` (${s.shareDelta >= 0 ? '+' : ''}${s.shareDelta.toFixed(1)} pp)` : t('live_none');
+	$('valdetail').textContent = t('val_detail', inr(s.value.time), inr(s.value.duesRecovered), inr(s.value.avoided));
+	$('share').textContent = s.share1.toFixed(1) + '%';
+	$('sharebar').style.width = s.share1 + '%';
+	$('sharetxt').textContent = t('share_txt', inr(s.totals.paytm), inr(s.totals.digital));
 	$('recon').innerHTML = s.recon.missingCount
-		? `<div class="alert"><b>${s.recon.missingCount} settlement missing</b> — ${inr(s.recon.missingAmt)} sales on ${s.recon.firstMissing} never reached your bank. Munim has raised it with Paytm support.</div>`
-		: '<div class="good">All settlements matched ✓</div>';
+		? `<div class="alert">${t('recon_missing', s.recon.missingCount, inr(s.recon.missingAmt), s.recon.firstMissing)}<div style="margin-top:8px"><button class="btn ghost" id="resolve">${t('resolve_btn')}</button></div></div>`
+		: `<div class="good">${t('recon_ok')}</div>`;
+	$('reconTable').innerHTML = `<tr><th>${t('th_channel')}</th><th class="r">${t('th_logged')}</th><th class="r">${t('th_settled')}</th><th class="r">${t('th_pending')}</th></tr>`
+		+ s.recon.rows.map((r) => `<tr><td>${chLabel(r.ch)}</td><td class="r">${inr(r.logged)}</td><td class="r">${inr(r.settled)}</td><td class="r"><b>${r.pending ? inr(r.pending) : '—'}</b></td></tr>`).join('');
+	const pendAmt = s.recon.rows.reduce((a, r) => a + r.pending, 0);
+	$('reconPending').innerHTML = s.recon.pendingCount ? `<div class="pend">${t('pending_note', s.recon.pendingCount, inr(pendAmt))}</div>` : '';
+	if ($('resolve')) $('resolve').onclick = async () => { state = await (await fetch('/api/resolve', { method: 'POST' })).json(); render(); };
+	$('settle').textContent = t('settle_btn');
+	$('settle').style.display = s.recon.pendingCount ? '' : 'none';
+	$('settle').onclick = async () => { state = await (await fetch('/api/settle', { method: 'POST' })).json(); render(); $('status').textContent = t('settled_ok'); };
 	refreshSummary();
 	$('speak').onclick = () => {
 		if ($('speak').dataset.state === 'playing') { stopSpeaking(); return summaryButtonState('idle'); }
@@ -309,13 +629,71 @@ function render() {
 	};
 	prefetch(summaryText());
 	$('limit').textContent = inr(s.credit.current);
-	$('climb').innerHTML = '<tr><th>If your Paytm share is</th><th class="r">Limit</th></tr>' + s.credit.atShare.map((c) => `<tr><td>${c.share}%</td><td class="r"><b>${inr(c.limit)}</b></td></tr>`).join('');
-	$('cnote').textContent = s.credit.note;
-	$('dues').innerHTML = s.balances.map((b) => `<tr><td>${b.party}</td><td class="r"><b>${inr(b.due)}</b></td></tr>`).join('') || '<tr><td class="mute">No dues</td></tr>';
-	$('ledger').innerHTML = s.ledger.map((e) => `<tr><td>${e.party}</td><td><span class="tag">${e.type.replace('_', ' ')}</span></td><td class="r">${inr(e.amount)}</td></tr>`).join('');
-	if (s.shortfall) $('alert').innerHTML = `<div class="alert"><b>Shortfall expected on ${s.shortfall.date}</b> — projected balance ${inr(s.shortfall.balance)}. A supplier payment is due; collect dues or consider a small credit line.</div>`;
-	else $('alert').innerHTML = '<div class="good">No cash shortfall expected in the next 14 days ✓</div>';
+	$('climb').innerHTML = `<tr><th>${t('climb1')}</th><th class="r">${t('climb2')}</th></tr>` + s.credit.atShare.map((c) => `<tr><td>${c.share}%</td><td class="r"><b>${inr(c.limit)}</b></td></tr>`).join('');
+	$('cnote').textContent = t('credit_note');
+	$('dues').innerHTML = s.balances.filter((b) => b.due > 0).map((b) => `<tr><td>${b.party}</td><td class="r"><b>${inr(b.due)}</b></td></tr>`).join('') || `<tr><td class="mute">${t('no_dues')}</td></tr>`;
+	drawDaily(s.daily);
+	drawSpend(s.spend);
+	loadTxns();
+	if (s.shortfall) $('alert').innerHTML = `<div class="alert">${t('alert_short', s.shortfall.date, inr(s.shortfall.balance))}</div>`;
+	else $('alert').innerHTML = `<div class="good">${t('alert_ok')}</div>`;
 	chart(s.forecast);
+}
+
+// ---- transactions table (30 days, filterable, paginated) and daily chart ----
+const TX = { filter: 'all', page: 1, rows: [] };
+const FILTERS = ['all', 'paytm', 'other_upi', 'card', 'cash', 'expense', 'udhaar', 'pending'];
+const filterLabel = (f) => (['paytm', 'other_upi', 'card', 'cash'].includes(f) ? chLabel(f) : t('f_' + f));
+const CH_COLOR = { cash: '#9fb2cc', paytm: '#00baf2', other_upi: '#002e6e', card: '#e8a317' };
+
+async function loadTxns() {
+	const r = await fetch(`/api/transactions?filter=${TX.filter}&page=${TX.page}`);
+	const j = await r.json();
+	TX.rows = j.rows; TX.page = j.page; TX.pages = j.pages;
+	$('txCount').textContent = t('tx_count', j.total);
+	$('txFilters').innerHTML = FILTERS.map((f) => `<span class="chip ${f === TX.filter ? 'on' : ''}" data-f="${f}">${filterLabel(f)}</span>`).join('');
+	$('txFilters').querySelectorAll('.chip').forEach((c) => { c.onclick = () => { TX.filter = c.dataset.f; TX.page = 1; loadTxns(); }; });
+	$('txTable').innerHTML = `<tr><th>${t('th_date')}</th><th>${t('th_party')}</th><th>${t('th_type')}</th><th class="r">${t('th_amount')}</th><th class="r">${t('th_mdr')}</th><th>${t('th_status')}</th><th></th></tr>`
+		+ j.rows.map((x) => `<tr><td>${x.date.slice(5)} ${x.time}</td><td>${x.party}</td><td><span class="tag">${lx().types[x.type] || x.type}${x.channel ? ' · ' + chLabel(x.channel) : ''}${x.type === 'expense' && x.category ? ' · ' + catLabel(x.category) : ''}</span>${x.note ? ` <span class="mute" title="${x.note.replace(/"/g, '&quot;')}">“${x.note.slice(0, 28)}”</span>` : ''}</td>`
+			+ `<td class="r">${x.type === 'expense' ? '−' : ''}${inr(x.amount)}</td><td class="r">${x.mdr ? inr(x.mdr) : '—'}</td>`
+			+ `<td>${x.channel === 'paytm' || x.channel === 'card' ? `<span class="st ${x.status}">${t('st_' + x.status)}</span>` : ''}</td>`
+			+ `<td class="r"><button class="delbtn" data-id="${x.id}" title="${t('delete')}" aria-label="${t('delete')}">🗑</button></td></tr>`).join('');
+	$('txTable').querySelectorAll('.delbtn').forEach((b) => { b.onclick = () => deleteEntry(b.dataset.id); });
+	$('txPage').textContent = t('page_of', TX.page, TX.pages);
+	$('txPrev').disabled = TX.page <= 1; $('txNext').disabled = TX.page >= TX.pages;
+}
+$('txPrev').onclick = () => { TX.page--; loadTxns(); };
+$('txNext').onclick = () => { TX.page++; loadTxns(); };
+
+function drawDaily(days) {
+	const W = 700, H = 190, P = 26, B = 18;
+	const keys = ['cash', 'paytm', 'other_upi', 'card'];
+	const sumDay = (d) => keys.reduce((a, k) => a + d[k], 0);
+	const max = Math.max(...days.map((d) => Math.max(sumDay(d), d.expense)), 1);
+	const bw = (W - 2 * P) / days.length;
+	const y = (v) => H - B - (v / max) * (H - B - 10);
+	let bars = '';
+	days.forEach((d, i) => {
+		let acc = 0;
+		for (const k of keys) {
+			const h = (d[k] / max) * (H - B - 10);
+			bars += `<rect x="${P + i * bw + 1}" y="${y(acc + d[k])}" width="${bw - 2}" height="${h}" fill="${CH_COLOR[k]}"><title>${d.date} ${chLabel(k)} ${inr(d[k])}</title></rect>`;
+			acc += d[k];
+		}
+	});
+	const line = days.map((d, i) => `${P + i * bw + bw / 2},${y(d.expense)}`).join(' ');
+	$('dailyChart').innerHTML = `${bars}<polyline points="${line}" fill="none" stroke="#d64545" stroke-width="2" stroke-dasharray="3 3"/>`
+		+ `<text x="${P}" y="${H - 4}" font-size="10" fill="#6b7a90">${days[0].date.slice(5)}</text><text x="${W - P}" y="${H - 4}" font-size="10" fill="#6b7a90" text-anchor="end">${days[days.length - 1].date.slice(5)}</text>`
+		+ `<text x="${P}" y="10" font-size="10" fill="#6b7a90">${inr(max)}</text>`;
+	$('legend').innerHTML = keys.map((k) => `<span><i style="background:${CH_COLOR[k]}"></i>${chLabel(k)}</span>`).join('') + `<span><i style="background:#d64545"></i>${t('legend_expense')}</span>`;
+}
+
+async function deleteEntry(id) {
+	const e = TX.rows.find((x) => String(x.id) === String(id));
+	if (!e || !window.confirm(t('delete_confirm', e.party, inr(e.amount)))) return;
+	const r = await fetch('/api/entries/' + id, { method: 'DELETE' });
+	if (r.ok) { state = await r.json(); render(); $('status').textContent = t('deleted'); }
+	else $('status').textContent = t('delete_fail');
 }
 
 function chart(f) {
@@ -327,7 +705,7 @@ function chart(f) {
 	const danger = y(5000);
 	$('chart').innerHTML = `
 		<line x1="${P}" x2="${W - P}" y1="${danger}" y2="${danger}" stroke="#d64545" stroke-dasharray="4"/>
-		<text x="${W - P}" y="${danger - 4}" font-size="11" fill="#d64545" text-anchor="end">₹5,000 safety line</text>
+		<text x="${W - P}" y="${danger - 4}" font-size="11" fill="#d64545" text-anchor="end">${t('safety')}</text>
 		<polyline points="${pts}" fill="none" stroke="#00baf2" stroke-width="3"/>
 		${f.map((p, i) => `<circle cx="${x(i)}" cy="${y(p.balance)}" r="${p.balance < 5000 ? 5 : 3}" fill="${p.balance < 5000 ? '#d64545' : '#00baf2'}"/>`).join('')}
 		<text x="${P}" y="${H - 6}" font-size="11" fill="#6b7a90">${f[0].date.slice(5)}</text>
@@ -335,15 +713,31 @@ function chart(f) {
 }
 
 async function submit() {
+	syncClear();
 	const text = $('txt').value.trim();
 	if (!text) return;
-	$('status').textContent = 'Munim is understanding…';
+	$('status').textContent = t('understanding');
 	const r = await fetch('/api/parse', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ text, lang: $('lang').value }) });
 	pending = await r.json();
-	$('status').textContent = 'Please confirm';
-	$('engine').textContent = pending.engine === 'llm' ? 'AI model' : 'basic parser';
-	$('readback').textContent = pending.readback_en || '';
-	$('ptable').innerHTML = `<tr><td>Type</td><td><b>${pending.type}</b></td></tr><tr><td>Party</td><td><b>${pending.party || '—'}</b></td></tr><tr><td>Amount</td><td><b>${inr(pending.amount)}</b></td></tr><tr><td>Confidence</td><td>${Math.round((pending.confidence || 0) * 100)}%</td></tr>`;
+	$('status').textContent = t('confirm_status');
+	$('engine').textContent = pending.engine === 'llm' ? t('engine_llm') : t('engine_basic');
+	const opts = Object.entries(lx().types).map(([k, label]) => `<option value="${k}" ${k === pending.type ? 'selected' : ''}>${label}</option>`).join('');
+	const esc = (v) => String(v ?? '').replace(/"/g, '&quot;');
+	$('ptable').innerHTML = `<tr><td colspan="2" class="hint">${t('edit_hint')} · ${t('confidence')} ${Math.round((pending.confidence || 0) * 100)}%</td></tr>
+		<tr><td>${t('type')}</td><td><select class="edit" id="f_type">${opts}</select></td></tr>
+		<tr><td>${t('party')}</td><td><input class="edit" id="f_party" type="text" value="${esc(pending.party)}" /></td></tr>
+		<tr><td>${t('amount')}</td><td><input class="edit" id="f_amount" type="number" min="1" inputmode="numeric" value="${esc(pending.amount)}" /></td></tr>
+		<tr id="chrow"><td>${t('pay_mode')}</td><td><select class="edit" id="f_channel">${['cash', 'paytm', 'other_upi', 'card'].map((c) => `<option value="${c}" ${c === (pending.channel || 'cash') ? 'selected' : ''}>${chLabel(c)}</option>`).join('')}</select></td></tr>`;
+	$('ptable').insertAdjacentHTML('beforeend', `<tr id="catrow"><td>${t('category')}</td><td><select class="edit" id="f_category">${CATS.map((c) => `<option value="${c}" ${c === (pending.category || 'other') ? 'selected' : ''}>${catLabel(c)}</option>`).join('')}</select></td></tr>`
+		+ `<tr><td>${t('reason')}</td><td><input class="edit" id="f_note" type="text" maxlength="120" value="${esc(pending.reason)}" /></td></tr>`);
+	const toggleChannel = () => {
+		$('chrow').style.display = ['sale', 'cash_in', 'payment_received'].includes($('f_type').value) ? '' : 'none';
+		$('catrow').style.display = $('f_type').value === 'expense' ? '' : 'none';
+	};
+	$('f_type').addEventListener('input', toggleChannel);
+	toggleChannel();
+	const refreshReadback = () => { $('readback').textContent = lx().confirm($('f_party').value.trim(), num(Number($('f_amount').value) || 0), lx().types[$('f_type').value]); };
+	['f_type', 'f_party', 'f_amount'].forEach((id) => { $(id).oninput = refreshReadback; });
 	$('parsed').classList.add('show');
 	const spoken = lx().confirm(pending.party || '', num(pending.amount), lx().types[pending.type] || pending.type);
 	$('readback').textContent = spoken;
@@ -352,12 +746,24 @@ async function submit() {
 
 $('go').onclick = submit;
 $('txt').onkeydown = (e) => e.key === 'Enter' && submit();
-$('lang').onchange = () => { stopSpeaking(); summaryButtonState('idle'); renderChips(); if (state) { refreshSummary(); prefetch(summaryText()); } };
-$('no').onclick = () => { $('parsed').classList.remove('show'); $('status').textContent = 'Cancelled'; };
+const syncClear = () => $('txt').parentElement.classList.toggle('has', $('txt').value.length > 0);
+$('txt').addEventListener('input', syncClear);
+$('clear').onclick = () => { $('txt').value = ''; syncClear(); $('parsed').classList.remove('show'); stopSpeaking(); $('txt').focus(); $('status').textContent = idleStatus(); };
+$('lang').onchange = () => {
+	stopSpeaking();
+	$('parsed').classList.remove('show');
+	applyStatic();
+	renderChips();
+	$('status').textContent = idleStatus();
+	summaryButtonState('idle');
+	if (state) { render(); }
+};
+$('no').onclick = () => { $('parsed').classList.remove('show'); $('status').textContent = t('cancelled'); };
 $('yes').onclick = async () => {
-	const r = await fetch('/api/entries', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(pending) });
-	if (r.ok) { state = await r.json(); render(); $('txt').value = ''; $('status').textContent = 'Saved ✓'; speak(lx().saved, $('lang').value); }
-	else $('status').textContent = 'Could not save: amount missing';
+	const entry = { ...pending, type: $('f_type').value, party: $('f_party').value.trim() || null, amount: Number($('f_amount').value) || 0, channel: $('f_channel').value, category: $('f_category').value, note: $('f_note').value.trim() };
+	const r = await fetch('/api/entries', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(entry) });
+	if (r.ok) { state = await r.json(); render(); $('txt').value = ''; syncClear(); $('status').textContent = t('saved_status'); speak(lx().saved, $('lang').value); }
+	else $('status').textContent = t('save_fail');
 	$('parsed').classList.remove('show');
 };
 
@@ -369,14 +775,14 @@ async function elevenMic() {
 	const chunks = [];
 	recorder = new MediaRecorder(stream);
 	recorder.ondataavailable = (e) => chunks.push(e.data);
-	recorder.onstart = () => { $('mic').classList.add('on'); $('status').textContent = 'Listening… tap again to stop'; setTimeout(() => recorder.state === 'recording' && recorder.stop(), 8000); };
+	recorder.onstart = () => { $('mic').classList.add('on'); $('status').textContent = t('listening_tap'); setTimeout(() => recorder.state === 'recording' && recorder.stop(), 8000); };
 	recorder.onstop = async () => {
 		stream.getTracks().forEach((t) => t.stop());
 		$('mic').classList.remove('on');
-		$('status').textContent = 'Transcribing…';
+		$('status').textContent = t('transcribing');
 		const r = await fetch('/api/stt?lang=' + $('lang').value.slice(0, 2), { method: 'POST', headers: { 'Content-Type': recorder.mimeType }, body: new Blob(chunks, { type: recorder.mimeType }) });
 		const j = await r.json();
-		if (!r.ok || !j.text) { $('status').textContent = 'Could not hear that. Type instead.'; return; }
+		if (!r.ok || !j.text) { $('status').textContent = t('not_heard'); return; }
 		$('txt').value = j.text;
 		submit();
 	};
@@ -384,20 +790,23 @@ async function elevenMic() {
 }
 
 $('mic').onclick = () => {
-	if (cfg.eleven) return elevenMic().catch((e) => { $('status').textContent = 'Mic error: ' + e.message; });
-	if (!SR) { $('status').textContent = 'Voice needs Chrome. Type instead.'; return; }
+	if (cfg.eleven) return elevenMic().catch((e) => { $('status').textContent = t('mic_err'); });
+	if (!SR) { $('status').textContent = t('need_chrome'); return; }
 	const rec = new SR();
 	rec.lang = $('lang').value;
-	rec.onstart = () => { $('mic').classList.add('on'); $('status').textContent = 'Listening…'; };
+	rec.onstart = () => { $('mic').classList.add('on'); $('status').textContent = t('listening'); };
 	rec.onend = () => $('mic').classList.remove('on');
-	rec.onerror = (e) => { $('status').textContent = 'Mic error: ' + e.error + '. Type instead.'; };
+	rec.onerror = () => { $('status').textContent = t('mic_err'); };
 	rec.onresult = (e) => { $('txt').value = e.results[0][0].transcript; submit(); };
 	rec.start();
 };
 
+applyStatic();
 renderChips();
+$('status').textContent = idleStatus();
+summaryButtonState('idle');
 load();
-fetch('/api/config').then((r) => r.json()).then((c) => { cfg = c; if (c.eleven) $('status').textContent = 'Tap and speak (ElevenLabs voice on)'; });
+fetch('/api/config').then((r) => r.json()).then((c) => { cfg = c; $('status').textContent = idleStatus(); });
 </script>
 </body>
 </html>
